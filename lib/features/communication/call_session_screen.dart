@@ -326,17 +326,24 @@ class _CallSessionScreenState extends State<CallSessionScreen> {
     if (_isEnding) return;
     _isEnding = true;
 
+    // Fire end call API and socket hangup without blocking route exit
     try {
-      await _apiService?.endCallSession(widget.session.sessionId);
+      unawaited(_apiService?.endCallSession(widget.session.sessionId));
     } catch (_) {}
-    _socketService?.hangupCall(widget.session.sessionId);
-    await _cleanupAndPop();
+    try {
+      _socketService?.hangupCall(widget.session.sessionId);
+    } catch (_) {}
+
+    await _performCleanupAndPop();
   }
 
   Future<void> _cleanupAndPop() async {
     if (_isEnding) return;
     _isEnding = true;
+    await _performCleanupAndPop();
+  }
 
+  Future<void> _performCleanupAndPop() async {
     _offerRetryTimer?.cancel();
     _offerRetryTimer = null;
     _declinedTimer?.cancel();
@@ -382,7 +389,17 @@ class _CallSessionScreenState extends State<CallSessionScreen> {
   @override
   Widget build(BuildContext context) {
     final isVideo = widget.session.type == 'VIDEO';
-    final peerName = widget.session.driverName ?? 'Rekan Armada';
+    final rawName = widget.session.driverName?.trim();
+    final cleanName = (rawName != null &&
+            rawName.isNotEmpty &&
+            rawName != "''" &&
+            rawName != '""' &&
+            rawName != 'null')
+        ? rawName.replaceAll(RegExp(r"^'+|'+$|^&quot;+|&quot;+$"), '').trim()
+        : '';
+    final peerName = cleanName.isNotEmpty
+        ? cleanName
+        : (widget.isCaller ? 'Driver Pengantar' : 'Rekan Armada');
 
     return PopScope(
       canPop: false,
@@ -475,7 +492,7 @@ class _CallSessionScreenState extends State<CallSessionScreen> {
                               ),
                               const SizedBox(width: 6),
                               Text(
-                                isVideo ? 'Video Call' : 'PTT Walkie-Talkie',
+                                isVideo ? 'Video Call • $peerName' : 'PTT Walkie-Talkie',
                                 style: GoogleFonts.plusJakartaSans(
                                   color: Colors.white,
                                   fontSize: 12,

@@ -126,10 +126,17 @@ class _OwnerDeliveryDetailViewState extends State<OwnerDeliveryDetailView> {
           : await api.initiateVoiceSession(driverId, deliveryId: item.id);
 
       if (context.mounted) {
+        final rawDriverName = item.assignedDriver?.trim();
+        final effectiveDriverName = (rawDriverName != null && rawDriverName.isNotEmpty)
+            ? rawDriverName
+            : (session.driverName?.trim().isNotEmpty == true
+                ? session.driverName!.trim()
+                : 'Driver Pengantar');
+
         Navigator.of(context).push(
           MaterialPageRoute(
             builder: (_) => CallSessionScreen(
-              session: session,
+              session: session.copyWith(driverName: effectiveDriverName),
               isCaller: true,
             ),
           ),

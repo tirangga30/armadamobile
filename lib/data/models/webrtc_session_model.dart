@@ -81,6 +81,32 @@ class CallSessionModel {
     );
   }
 
+  CallSessionModel copyWith({
+    String? sessionId,
+    String? type,
+    String? ownerId,
+    String? driverId,
+    String? driverName,
+    String? status,
+    String? deliveryId,
+    TurnCredentialsModel? turnCredentials,
+    DateTime? startedAt,
+    DateTime? createdAt,
+  }) {
+    return CallSessionModel(
+      sessionId: sessionId ?? this.sessionId,
+      type: type ?? this.type,
+      ownerId: ownerId ?? this.ownerId,
+      driverId: driverId ?? this.driverId,
+      driverName: driverName ?? this.driverName,
+      status: status ?? this.status,
+      deliveryId: deliveryId ?? this.deliveryId,
+      turnCredentials: turnCredentials ?? this.turnCredentials,
+      startedAt: startedAt ?? this.startedAt,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
   Map<String, dynamic> toJson() => {
         'sessionId': sessionId,
         'type': type,

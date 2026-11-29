@@ -93,6 +93,20 @@ class SocketRealtimeService {
       debugPrint('⚠️ Socket.IO connection error: $err');
     });
 
+    // Heartbeat custom ping-pong response to prevent STALE_HEARTBEAT_TIMEOUT
+    _socket!.on('ping', (data) {
+      if (data is Map) {
+        final pongData = Map<String, dynamic>.from(data);
+        pongData['clientTime'] = DateTime.now().millisecondsSinceEpoch;
+        if (data['serverTime'] != null) {
+          pongData['pingServerTime'] = data['serverTime'];
+        }
+        _socket?.emit('pong', pongData);
+      } else {
+        _socket?.emit('pong', data);
+      }
+    });
+
     // Event 1: Telemetry location update
     _socket!.on('driver.location.updated', (data) {
       try {

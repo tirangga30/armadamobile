@@ -21,6 +21,14 @@ class IncomingCallDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isVideo = callType == 'VIDEO';
+    final rawCaller = callerName.trim();
+    final cleanCaller = (rawCaller.isNotEmpty &&
+            rawCaller != "''" &&
+            rawCaller != '""' &&
+            rawCaller != 'null')
+        ? rawCaller.replaceAll(RegExp(r"^'+|'+$|^&quot;+|&quot;+$"), '').trim()
+        : '';
+    final displayName = cleanCaller.isNotEmpty ? cleanCaller : 'Pusat Armada (Owner)';
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
@@ -56,7 +64,7 @@ class IncomingCallDialog extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              callerName,
+              displayName,
               style: GoogleFonts.plusJakartaSans(
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
