@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/config/theme.dart';
 import '../../core/services/socket_realtime_service.dart';
+import '../../core/widgets/armada_curved_nav_bar.dart';
+import '../../core/widgets/armada_sidebar_nav.dart';
 import '../../core/widgets/emergency_alert_banner.dart';
 import '../../data/models/realtime_envelope.dart';
 import '../../providers/fleet_provider.dart';
@@ -20,6 +22,7 @@ class OwnerShell extends StatefulWidget {
 }
 
 class _OwnerShellState extends State<OwnerShell> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   int _currentIndex = 0;
   RealtimeEmergencyPayload? _activeEmergencyAlert;
   StreamSubscription? _emergencySub;
@@ -64,10 +67,41 @@ class _OwnerShellState extends State<OwnerShell> {
   Widget build(BuildContext context) {
     final fleet = context.watch<FleetProvider>();
     final emergencyCount = fleet.activeEmergenciesCount;
+    final isDesktop = MediaQuery.of(context).size.width >= 800;
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      body: Stack(
+    final sections = [
+      ArmadaNavSection(
+        title: 'Pemantauan & Operasional',
+        items: [
+          const ArmadaNavItem(index: 0, label: 'Dashboard'),
+          const ArmadaNavItem(index: 2, label: 'Pengiriman & Order'),
+          ArmadaNavItem(
+            index: 3,
+            label: 'Emergency & SOS',
+            badgeCount: emergencyCount,
+          ),
+        ],
+      ),
+      const ArmadaNavSection(
+        title: 'Manajemen Akun & Armada',
+        items: [
+          ArmadaNavItem(index: 1, label: 'Armada & Peta'),
+          ArmadaNavItem(index: 4, label: 'Profil & Pengaturan'),
+        ],
+      ),
+    ];
+
+    void selectTab(int index, {bool closeDrawer = false}) {
+      setState(() => _currentIndex = index);
+      if (closeDrawer) {
+        Navigator.of(context).pop();
+      }
+    }
+
+    final mainContent = ArmadaSidebarScope(
+      openDrawer: () => _scaffoldKey.currentState?.openDrawer(),
+      showMenuButton: false,
+      child: Stack(
         children: [
           IndexedStack(
             index: _currentIndex,
@@ -92,68 +126,68 @@ class _OwnerShellState extends State<OwnerShell> {
             ),
         ],
       ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.06),
-              blurRadius: 16,
-              offset: const Offset(0, -4),
+    );
+
+    return Scaffold(
+      key: _scaffoldKey,
+      backgroundColor: AppTheme.scaffoldBg(context),
+      extendBody: !isDesktop,
+      body: isDesktop
+          ? Row(
+              children: [
+                SizedBox(
+                  width: 256,
+                  child: ArmadaSidebarNav(
+                    sections: sections,
+                    selectedIndex: _currentIndex,
+                    onItemSelected: (index) => selectTab(index),
+                  ),
+                ),
+                VerticalDivider(
+                  width: 1,
+                  thickness: 1,
+                  color: AppTheme.borderColor(context),
+                ),
+                Expanded(child: mainContent),
+              ],
+            )
+          : mainContent,
+      bottomNavigationBar: isDesktop
+          ? null
+          : ArmadaCurvedNavBar(
+              currentIndex: _currentIndex,
+              onTap: (index) => selectTab(index),
+              defaultActiveColor: AppTheme.primaryBlue,
+              items: [
+                const ArmadaCurvedNavItem(
+                  icon: Icons.home_outlined,
+                  activeIcon: Icons.home_rounded,
+                  label: 'Dashboard',
+                ),
+                const ArmadaCurvedNavItem(
+                  icon: Icons.local_shipping_outlined,
+                  activeIcon: Icons.local_shipping_rounded,
+                  label: 'Armada',
+                ),
+                const ArmadaCurvedNavItem(
+                  icon: Icons.inventory_2_outlined,
+                  activeIcon: Icons.inventory_2_rounded,
+                  label: 'Order',
+                ),
+                ArmadaCurvedNavItem(
+                  icon: Icons.warning_amber_rounded,
+                  activeIcon: Icons.warning_rounded,
+                  label: 'SOS',
+                  activeColor: AppTheme.statusDanger,
+                  badgeCount: emergencyCount,
+                ),
+                const ArmadaCurvedNavItem(
+                  icon: Icons.person_outline_rounded,
+                  activeIcon: Icons.person_rounded,
+                  label: 'Profil',
+                ),
+              ],
             ),
-          ],
-        ),
-        child: SafeArea(
-          child: NavigationBar(
-            selectedIndex: _currentIndex,
-            onDestinationSelected: (index) {
-              setState(() {
-                _currentIndex = index;
-              });
-            },
-            backgroundColor: Colors.white,
-            elevation: 0,
-            indicatorColor: AppTheme.primaryBlue.withValues(alpha: 0.12),
-            destinations: [
-              const NavigationDestination(
-                icon: Icon(Icons.dashboard_outlined),
-                selectedIcon: Icon(Icons.dashboard_rounded, color: AppTheme.primaryBlue),
-                label: 'Dashboard',
-              ),
-              const NavigationDestination(
-                icon: Icon(Icons.local_shipping_outlined),
-                selectedIcon: Icon(Icons.local_shipping_rounded, color: AppTheme.primaryBlue),
-                label: 'Armada',
-              ),
-              const NavigationDestination(
-                icon: Icon(Icons.inventory_2_outlined),
-                selectedIcon: Icon(Icons.inventory_2_rounded, color: AppTheme.primaryBlue),
-                label: 'Pesanan',
-              ),
-              NavigationDestination(
-                icon: Badge(
-                  isLabelVisible: emergencyCount > 0,
-                  label: Text('$emergencyCount'),
-                  backgroundColor: AppTheme.statusDanger,
-                  child: const Icon(Icons.warning_amber_rounded),
-                ),
-                selectedIcon: Badge(
-                  isLabelVisible: emergencyCount > 0,
-                  label: Text('$emergencyCount'),
-                  backgroundColor: AppTheme.statusDanger,
-                  child: const Icon(Icons.warning_rounded, color: AppTheme.statusDanger),
-                ),
-                label: 'Darurat SOS',
-              ),
-              const NavigationDestination(
-                icon: Icon(Icons.person_outline_rounded),
-                selectedIcon: Icon(Icons.person_rounded, color: AppTheme.primaryBlue),
-                label: 'Profil',
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

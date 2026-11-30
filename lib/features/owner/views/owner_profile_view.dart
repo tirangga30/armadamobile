@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../../core/config/theme.dart';
+import '../../../core/widgets/armada_sidebar_nav.dart';
 import '../../../providers/auth_provider.dart';
+import '../../../providers/theme_provider.dart';
 
 class OwnerProfileView extends StatelessWidget {
   const OwnerProfileView({super.key});
@@ -11,175 +13,196 @@ class OwnerProfileView extends StatelessWidget {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final user = auth.user;
+    final themeProvider = context.watch<ThemeProvider>();
+    final isDark = AppTheme.isDark(context);
+    final bottomPad = 128 + MediaQuery.of(context).padding.bottom;
+
+    final displayName = user?.displayName ?? 'Owner Armada';
+    final initial = displayName.trim().isNotEmpty
+        ? displayName.trim()[0].toUpperCase()
+        : 'O';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppTheme.scaffoldBg(context),
       appBar: AppBar(
+        backgroundColor: AppTheme.cardBg(context),
+        elevation: 0,
+        leading: ArmadaSidebarScope.shouldShowMenuButton(context)
+            ? const ArmadaDrawerMenuButton()
+            : null,
         title: Text(
-          'Akun & Sistem',
+          'Profil',
           style: GoogleFonts.plusJakartaSans(
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w800,
             fontSize: 18,
+            color: AppTheme.textMain(context),
           ),
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(height: 1, color: AppTheme.borderColor(context)),
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.fromLTRB(20, 24, 20, bottomPad),
         children: [
-          // Profile Hero Card
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
-            child: Row(
+          // Centered Minimalist Avatar & Identity Header
+          Center(
+            child: Column(
               children: [
                 Container(
-                  width: 56,
-                  height: 56,
+                  width: 76,
+                  height: 76,
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: AppTheme.primaryBlue.withValues(alpha: 0.12),
+                    color: AppTheme.softTint(context, AppTheme.primaryBlue),
                     shape: BoxShape.circle,
+                    border: Border.all(
+                      color: AppTheme.primaryBlue,
+                      width: 2.2,
+                    ),
                   ),
-                  child: const Icon(
-                    Icons.business_center_rounded,
-                    color: AppTheme.primaryBlue,
-                    size: 28,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        user?.displayName ?? 'Owner',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          color: AppTheme.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        user?.email ?? 'owner@armada.local',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 13,
-                          color: AppTheme.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: AppTheme.primaryBlue.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          'ROLE: ${user?.role ?? "OWNER"}',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: AppTheme.primaryBlue,
-                          ),
-                        ),
-                      ),
-                    ],
+                  child: Text(
+                    initial,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.primaryBlue,
+                    ),
                   ),
                 ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 20),
-
-          // Account Details Section
-          Text(
-            'Informasi Organisasi',
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: AppTheme.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 10),
-
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
-            child: Column(
-              children: [
-                _buildInfoTile('Organisasi', 'Armada Distribution Corp'),
-                const Divider(height: 1, color: Color(0xFFF1F5F9)),
-                _buildInfoTile('Username', user?.username ?? '-'),
-                const Divider(height: 1, color: Color(0xFFF1F5F9)),
-                _buildInfoTile('Status Akun', user?.status ?? 'ACTIVE'),
-                const Divider(height: 1, color: Color(0xFFF1F5F9)),
-                _buildInfoTile('Nomor Telepon', user?.phone ?? '+628222222222'),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 20),
-
-          // Operational Support Section
-          Text(
-            'Pusat Komando & Dukungan Operasional',
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: AppTheme.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 10),
-
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
-            child: Column(
-              children: [
-                _buildInfoTile('Pusat Distribusi', 'Warehouse Hub Cakung & Sudirman HQ'),
-                const Divider(height: 1, color: Color(0xFFF1F5F9)),
-                _buildInfoTile('Hotline Darurat 24/7', '(021) 5088-7200'),
-                const Divider(height: 1, color: Color(0xFFF1F5F9)),
-                _buildInfoTile('Sinkronisasi Web Portal', 'Terhubung ke Armada Admin Portal'),
-                const Divider(height: 1, color: Color(0xFFF1F5F9)),
-                _buildInfoTile('Keamanan Akses', 'Enkripsi JWT Session Aktif'),
+                const SizedBox(height: 14),
+                Text(
+                  displayName,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.textMain(context),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  user?.email ?? 'owner@armada.local',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13,
+                    color: AppTheme.textSub(context),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppTheme.softTint(context, AppTheme.primaryBlue),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    user?.role ?? 'OWNER',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.primaryBlue,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
 
           const SizedBox(height: 28),
 
+          // Segmented Theme Mode Selector
+          Text(
+            'Tampilan Aplikasi',
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: AppTheme.textSub(context),
+              letterSpacing: 0.4,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: AppTheme.cardBg(context),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppTheme.borderColor(context)),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _buildThemeOption(
+                    context: context,
+                    label: 'Mode Cerah',
+                    isSelected: !isDark,
+                    accentColor: AppTheme.primaryBlue,
+                    onTap: () {
+                      if (isDark) themeProvider.toggleTheme();
+                    },
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: _buildThemeOption(
+                    context: context,
+                    label: 'Mode Gelap',
+                    isSelected: isDark,
+                    accentColor: AppTheme.primaryBlue,
+                    onTap: () {
+                      if (!isDark) themeProvider.toggleTheme();
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 22),
+
+          // Unified Clean Info List (Box-free Divider Rows)
+          Text(
+            'DETAIL AKUN & OPERASIONAL',
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: AppTheme.textSub(context),
+              letterSpacing: 0.8,
+            ),
+          ),
+          const SizedBox(height: 6),
+          _buildInfoRow(context, 'Organisasi', 'Armada Distribution Corp'),
+          Divider(height: 1, color: AppTheme.borderColor(context)),
+          _buildInfoRow(context, 'Username', user?.username ?? '-'),
+          Divider(height: 1, color: AppTheme.borderColor(context)),
+          _buildInfoRow(context, 'Email', user?.email ?? 'owner@armada.local'),
+          Divider(height: 1, color: AppTheme.borderColor(context)),
+          _buildInfoRow(context, 'Nomor Telepon', user?.phone ?? '+628222222222'),
+          Divider(height: 1, color: AppTheme.borderColor(context)),
+          _buildInfoRow(context, 'Pusat Distribusi', 'Hub Cakung & Sudirman HQ'),
+          Divider(height: 1, color: AppTheme.borderColor(context)),
+          _buildInfoRow(context, 'Hotline Darurat', '(021) 5088-7200'),
+
+          const SizedBox(height: 24),
+
           // Logout Button
           SizedBox(
             width: double.infinity,
-            height: 50,
-            child: OutlinedButton.icon(
-              onPressed: () {
-                _confirmLogout(context, auth);
-              },
-              icon: const Icon(Icons.logout_rounded, color: AppTheme.statusDanger),
-              label: Text(
+            height: 48,
+            child: OutlinedButton(
+              onPressed: () => _confirmLogout(context, auth),
+              style: OutlinedButton.styleFrom(
+                backgroundColor: AppTheme.softTint(context, AppTheme.accentRose),
+                side: BorderSide(color: AppTheme.accentBorder(context, AppTheme.accentRose)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: Text(
                 'Keluar dari Sesi Owner',
                 style: GoogleFonts.plusJakartaSans(
                   fontWeight: FontWeight.w700,
-                  color: AppTheme.statusDanger,
-                  fontSize: 14,
-                ),
-              ),
-              style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: AppTheme.statusDanger),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  color: AppTheme.accentRose,
+                  fontSize: 13,
                 ),
               ),
             ),
@@ -189,29 +212,58 @@ class OwnerProfileView extends StatelessWidget {
     );
   }
 
-  Widget _buildInfoTile(String title, String val) {
+  Widget _buildThemeOption({
+    required BuildContext context,
+    required String label,
+    required bool isSelected,
+    required Color accentColor,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: isSelected ? accentColor : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Text(
+          label,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 12,
+            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+            color: isSelected ? Colors.white : AppTheme.textSub(context),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInfoRow(BuildContext context, String label, String value) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            title,
+            label,
             style: GoogleFonts.plusJakartaSans(
-              fontSize: 13,
-              color: const Color(0xFF64748B),
+              fontSize: 12.5,
+              color: AppTheme.textSub(context),
             ),
           ),
           const SizedBox(width: 16),
           Expanded(
             child: Text(
-              val,
+              value,
               textAlign: TextAlign.end,
               style: GoogleFonts.plusJakartaSans(
-                fontSize: 13,
+                fontSize: 12.5,
                 fontWeight: FontWeight.w600,
-                color: AppTheme.textPrimary,
+                color: AppTheme.textMain(context),
               ),
             ),
           ),
@@ -224,13 +276,17 @@ class OwnerProfileView extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        backgroundColor: AppTheme.cardBg(context),
         title: Text(
-          'Konfirmasi Keluar',
-          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
+          'Keluar dari Sesi Owner?',
+          style: GoogleFonts.plusJakartaSans(
+            fontWeight: FontWeight.w700,
+            color: AppTheme.textMain(context),
+          ),
         ),
         content: Text(
-          'Apakah Anda yakin ingin keluar dari akun Owner?',
-          style: GoogleFonts.plusJakartaSans(fontSize: 14),
+          'Anda akan keluar dari dashboard Owner Hub.',
+          style: GoogleFonts.plusJakartaSans(color: AppTheme.textSub(context)),
         ),
         actions: [
           TextButton(

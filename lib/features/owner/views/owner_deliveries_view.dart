@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../../core/config/theme.dart';
+import '../../../core/widgets/armada_sidebar_nav.dart';
 import '../../../data/models/delivery_model.dart';
 import '../../../data/models/create_delivery_dto.dart';
 import '../../../providers/fleet_provider.dart';
@@ -28,13 +29,19 @@ class _OwnerDeliveriesViewState extends State<OwnerDeliveriesView> {
     }).toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppTheme.scaffoldBg(context),
       appBar: AppBar(
+        backgroundColor: AppTheme.cardBg(context),
+        elevation: 0,
+        leading: ArmadaSidebarScope.shouldShowMenuButton(context)
+            ? const ArmadaDrawerMenuButton()
+            : null,
         title: Text(
           'Manajemen Pengiriman',
           style: GoogleFonts.plusJakartaSans(
             fontWeight: FontWeight.w700,
-            fontSize: 18,
+            fontSize: 17,
+            color: AppTheme.textMain(context),
           ),
         ),
       ),
@@ -67,7 +74,12 @@ class _OwnerDeliveriesViewState extends State<OwnerDeliveriesView> {
                     ),
                   )
                 : ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                    padding: EdgeInsets.fromLTRB(
+                      20,
+                      8,
+                      20,
+                      145 + MediaQuery.of(context).padding.bottom,
+                    ),
                     itemCount: deliveries.length,
                     itemBuilder: (context, idx) {
                       final item = deliveries[idx];
@@ -77,54 +89,59 @@ class _OwnerDeliveriesViewState extends State<OwnerDeliveriesView> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          showModalBottomSheet(
-            context: context,
-            isScrollControlled: true,
-            backgroundColor: Colors.transparent,
-            builder: (_) => CreateDeliveryModalSheet(
-              onSubmit: (CreateDeliveryDto dto) async {
-                try {
-                  final created = await fleet.createDelivery(dto);
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Surat Jalan ${created.orderNumber} berhasil diterbitkan!'),
-                        backgroundColor: AppTheme.statusSuccess,
-                      ),
-                    );
+      floatingActionButton: Padding(
+        padding: EdgeInsets.only(bottom: 78 + MediaQuery.of(context).padding.bottom),
+        child: FloatingActionButton.extended(
+          onPressed: () {
+            showModalBottomSheet(
+              context: context,
+              isScrollControlled: true,
+              backgroundColor: Colors.transparent,
+              builder: (_) => CreateDeliveryModalSheet(
+                onSubmit: (CreateDeliveryDto dto) async {
+                  try {
+                    final created = await fleet.createDelivery(dto);
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Surat Jalan ${created.orderNumber} berhasil diterbitkan!'),
+                          backgroundColor: AppTheme.statusSuccess,
+                        ),
+                      );
+                    }
+                  } catch (e) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Gagal menerbitkan Surat Jalan: $e'),
+                          backgroundColor: AppTheme.statusDanger,
+                        ),
+                      );
+                    }
+                    rethrow;
                   }
-                } catch (e) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Gagal menerbitkan Surat Jalan: $e'),
-                        backgroundColor: AppTheme.statusDanger,
-                      ),
-                    );
-                  }
-                  rethrow;
-                }
-              },
+                },
+              ),
+            );
+          },
+          icon: const Icon(Icons.add_rounded, color: Colors.white),
+          label: Text(
+            'Buat Pengiriman Baru',
+            style: GoogleFonts.plusJakartaSans(
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
             ),
-          );
-        },
-        icon: const Icon(Icons.add_rounded, color: Colors.white),
-        label: Text(
-          'Buat Pengiriman Baru',
-          style: GoogleFonts.plusJakartaSans(
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
           ),
+          backgroundColor: AppTheme.primaryBlue,
         ),
-        backgroundColor: AppTheme.primaryBlue,
       ),
     );
   }
 
   Widget _buildChip(String val, String label) {
     final isSelected = _statusFilter == val;
+    final isDark = AppTheme.isDark(context);
+
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: FilterChip(
@@ -133,10 +150,15 @@ class _OwnerDeliveriesViewState extends State<OwnerDeliveriesView> {
         labelStyle: GoogleFonts.plusJakartaSans(
           fontSize: 12,
           fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-          color: isSelected ? Colors.white : AppTheme.textSecondary,
+          color: isSelected
+              ? Colors.white
+              : (isDark ? AppTheme.textSecondaryDark : AppTheme.textSecondary),
         ),
-        backgroundColor: Colors.white,
+        backgroundColor: AppTheme.cardBg(context),
         selectedColor: AppTheme.primaryBlue,
+        side: BorderSide(
+          color: isSelected ? AppTheme.primaryBlue : AppTheme.borderColor(context),
+        ),
         showCheckmark: false,
         onSelected: (_) => setState(() => _statusFilter = val),
       ),
@@ -146,9 +168,9 @@ class _OwnerDeliveriesViewState extends State<OwnerDeliveriesView> {
   Widget _buildDeliveryCard(BuildContext context, DeliveryModel item) {
     Color statusColor = AppTheme.primaryBlue;
     if (item.status == 'DELIVERED' || item.status == 'COMPLETED') {
-      statusColor = AppTheme.statusSuccess;
+      statusColor = AppTheme.accentTeal;
     } else if (item.status == 'ASSIGNED') {
-      statusColor = AppTheme.statusWarning;
+      statusColor = AppTheme.accentAmber;
     }
 
     return InkWell(
@@ -159,134 +181,148 @@ class _OwnerDeliveriesViewState extends State<OwnerDeliveriesView> {
           ),
         );
       },
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 14),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
-        ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                item.orderNumber,
-                style: GoogleFonts.plusJakartaSans(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 15,
-                  color: AppTheme.textPrimary,
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  item.status,
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: statusColor,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            item.clientName,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: const Color(0xFF334155),
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          // Origin & Destination flow
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Column(
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(Icons.radio_button_checked, size: 14, color: AppTheme.primaryBlue),
-                  Container(width: 1.5, height: 26, color: const Color(0xFFCBD5E1)),
-                  const Icon(Icons.location_on, size: 14, color: AppTheme.statusDanger),
+                  Container(
+                    width: 3.5,
+                    decoration: BoxDecoration(
+                      color: statusColor,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              item.orderNumber,
+                              style: GoogleFonts.plusJakartaSans(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 15,
+                                color: AppTheme.textMain(context),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: AppTheme.softTint(context, statusColor),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                item.status,
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: statusColor,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          item.clientName,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.textSub(context),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: const BoxDecoration(
+                                color: AppTheme.primaryBlue,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                item.origin,
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 12,
+                                  color: AppTheme.textSub(context),
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 5),
+                        Row(
+                          children: [
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: const BoxDecoration(
+                                color: AppTheme.accentRose,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                item.destination,
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppTheme.textMain(context),
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                item.assignedDriver ?? 'Belum Ada Driver',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppTheme.textMain(context),
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              '${item.totalItems} Barang • ${item.totalWeightKg.toInt()} kg',
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 11.5,
+                                color: AppTheme.textSub(context),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.origin,
-                      style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppTheme.textSecondary),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      item.destination,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.textPrimary,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-            ],
+            ),
           ),
-
-          const SizedBox(height: 12),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
-          const SizedBox(height: 10),
-
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Row(
-                  children: [
-                    const Icon(Icons.badge_outlined, size: 16, color: Color(0xFF64748B)),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        item.assignedDriver ?? 'Belum Ada Driver',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: const Color(0xFF475569),
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                '${item.totalItems} Barang • ${item.totalWeightKg.toInt()} kg',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 12,
-                  color: const Color(0xFF64748B),
-                ),
-              ),
-            ],
-          ),
+          Divider(height: 1, color: AppTheme.borderColor(context)),
         ],
-      ),
       ),
     );
   }

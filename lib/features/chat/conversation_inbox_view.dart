@@ -90,41 +90,31 @@ class _ConversationInboxViewState extends State<ConversationInboxView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppTheme.scaffoldBg(context),
       appBar: AppBar(
+        backgroundColor: AppTheme.cardBg(context),
+        elevation: 0,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Pesan & Obrolan E2EE',
+              'Pesan & Obrolan',
               style: GoogleFonts.plusJakartaSans(
                 fontWeight: FontWeight.w700,
                 fontSize: 16,
+                color: AppTheme.textMain(context),
               ),
             ),
-            Row(
-              children: [
-                const Icon(Icons.lock_rounded, size: 12, color: Color(0xFF10B981)),
-                const SizedBox(width: 4),
-                Text(
-                  'End-to-End Encrypted',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 11,
-                    color: const Color(0xFF10B981),
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
+            Text(
+              'Terenkripsi E2EE',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 11,
+                color: AppTheme.statusSuccess,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'Segarkan Percakapan',
-            onPressed: _loadConversations,
-          ),
-        ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -180,22 +170,15 @@ class _ConversationInboxViewState extends State<ConversationInboxView> {
                         final lastMsg = conv.lastMessagePreview ?? 'Ketuk untuk membuka chat';
 
                         return Container(
-                          margin: const EdgeInsets.only(bottom: 10),
+                          margin: const EdgeInsets.only(bottom: 8),
                           decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.02),
-                                blurRadius: 6,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
+                            color: AppTheme.cardBg(context),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppTheme.borderColor(context)),
                           ),
                           child: Material(
                             color: Colors.transparent,
-                            borderRadius: BorderRadius.circular(16),
+                            borderRadius: BorderRadius.circular(12),
                             child: ListTile(
                               onTap: () {
                                 Navigator.of(context).push(
@@ -205,32 +188,6 @@ class _ConversationInboxViewState extends State<ConversationInboxView> {
                                 );
                               },
                               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                              leading: Stack(
-                                children: [
-                                  CircleAvatar(
-                                    radius: 22,
-                                    backgroundColor: AppTheme.primaryBlue.withValues(alpha: 0.12),
-                                    child: const Icon(
-                                      Icons.person_rounded,
-                                      color: AppTheme.primaryBlue,
-                                      size: 24,
-                                    ),
-                                  ),
-                                  Positioned(
-                                    right: 0,
-                                    bottom: 0,
-                                    child: Container(
-                                      width: 12,
-                                      height: 12,
-                                      decoration: BoxDecoration(
-                                        color: AppTheme.statusSuccess,
-                                        shape: BoxShape.circle,
-                                        border: Border.all(color: Colors.white, width: 2),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
                               title: Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
@@ -240,7 +197,7 @@ class _ConversationInboxViewState extends State<ConversationInboxView> {
                                       style: GoogleFonts.plusJakartaSans(
                                         fontWeight: FontWeight.w700,
                                         fontSize: 14,
-                                        color: AppTheme.textPrimary,
+                                        color: AppTheme.textMain(context),
                                       ),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
@@ -250,7 +207,7 @@ class _ConversationInboxViewState extends State<ConversationInboxView> {
                                     _formatTimestamp(conv.lastMessageAt),
                                     style: GoogleFonts.plusJakartaSans(
                                       fontSize: 11,
-                                      color: const Color(0xFF94A3B8),
+                                      color: AppTheme.textSub(context),
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
@@ -265,7 +222,7 @@ class _ConversationInboxViewState extends State<ConversationInboxView> {
                                         plate != null ? '$plate • $lastMsg' : lastMsg,
                                         style: GoogleFonts.plusJakartaSans(
                                           fontSize: 12,
-                                          color: const Color(0xFF64748B),
+                                          color: AppTheme.textSub(context),
                                           fontWeight: conv.unreadCount > 0
                                               ? FontWeight.w700
                                               : FontWeight.w400,
@@ -279,7 +236,7 @@ class _ConversationInboxViewState extends State<ConversationInboxView> {
                                         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                         decoration: BoxDecoration(
                                           color: AppTheme.primaryBlue,
-                                          borderRadius: BorderRadius.circular(12),
+                                          borderRadius: BorderRadius.circular(10),
                                         ),
                                         child: Text(
                                           '${conv.unreadCount}',

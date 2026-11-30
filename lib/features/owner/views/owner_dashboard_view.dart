@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../../core/config/theme.dart';
+import '../../../core/widgets/armada_sidebar_nav.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/fleet_provider.dart';
 import '../../chat/conversation_inbox_view.dart';
@@ -16,81 +17,93 @@ class OwnerDashboardView extends StatelessWidget {
     final fleet = context.watch<FleetProvider>();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppTheme.scaffoldBg(context),
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        backgroundColor: AppTheme.cardBg(context),
+        elevation: 0,
+        toolbarHeight: 68,
+        leading: ArmadaSidebarScope.shouldShowMenuButton(context)
+            ? const ArmadaDrawerMenuButton()
+            : null,
+        title: Row(
           children: [
-            Text(
-              'ARMADA OWNER HUB',
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
+            Container(
+              width: 4,
+              height: 30,
+              decoration: BoxDecoration(
                 color: AppTheme.primaryBlue,
-                letterSpacing: 0.5,
+                borderRadius: BorderRadius.circular(4),
               ),
             ),
-            Text(
-              'Armada Distribution Corp',
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 12,
-                color: const Color(0xFF64748B),
-                fontWeight: FontWeight.w500,
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'ARMADA OWNER',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.textMain(context),
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                  Text(
+                    'Halo, ${auth.user?.displayName ?? 'Pusat Distribusi'}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 12,
+                      color: AppTheme.textSub(context),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.chat_bubble_outline_rounded),
-            tooltip: 'Pesan & Obrolan E2EE',
-            onPressed: () {
+          _buildHeaderAction(
+            context: context,
+            icon: Icons.chat_bubble_outline_rounded,
+            tooltip: 'Obrolan E2EE',
+            onTap: () {
               Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const ConversationInboxView()),
               );
             },
           ),
-          IconButton(
-            icon: const Icon(Icons.notifications_outlined),
-            tooltip: 'Pusat Notifikasi',
-            onPressed: () {
+          const SizedBox(width: 8),
+          _buildHeaderAction(
+            context: context,
+            icon: Icons.notifications_outlined,
+            tooltip: 'Notifikasi',
+            onTap: () {
               Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const NotificationCenterView()),
               );
             },
           ),
-          IconButton(
-            icon: fleet.isLoading
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.refresh_rounded),
-            onPressed: () => fleet.fetchAllData(),
-            tooltip: 'Segarkan Data',
-          ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 16),
         ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(height: 1, color: AppTheme.borderColor(context)),
+        ),
       ),
       body: RefreshIndicator(
         onRefresh: () => fleet.fetchAllData(),
         child: ListView(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 112),
           children: [
-            // Welcome Card
+            // Hero Summary Banner (Clean Solid Indigo, Borderless)
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                gradient: AppTheme.ownerCardGradient,
+                color: AppTheme.primaryBlue,
                 borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.12),
-                    blurRadius: 15,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -98,308 +111,292 @@ class OwnerDashboardView extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF34D399),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Sistem Aktif & Terhubung',
+                            style: GoogleFonts.plusJakartaSans(
+                              color: Colors.white.withValues(alpha: 0.92),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: AppTheme.primaryBlue.withValues(alpha: 0.3),
+                          color: Colors.white.withValues(alpha: 0.16),
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: AppTheme.primaryLight.withValues(alpha: 0.3)),
                         ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 6,
-                              height: 6,
-                              decoration: const BoxDecoration(
-                                color: AppTheme.statusSuccess,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Sistem Terhubung',
-                              style: GoogleFonts.plusJakartaSans(
-                                color: Colors.white,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Text(
-                        'ID: ${auth.user?.username ?? "owner"}',
-                        style: GoogleFonts.plusJakartaSans(
-                          color: const Color(0xFF94A3B8),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
+                        child: Text(
+                          '${fleet.onlineDrivers}/${fleet.totalDrivers} Online',
+                          style: GoogleFonts.plusJakartaSans(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Halo, ${auth.user?.displayName ?? "Owner"}!',
+                    'Ringkasan Operasional',
                     style: GoogleFonts.plusJakartaSans(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
                       color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.4,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Berikut ikhtisar real-time armada distribusi Anda hari ini.',
+                    '${fleet.activeDeliveriesCount} pengiriman aktif • ${fleet.availableDrivers} driver siap bertugas',
                     style: GoogleFonts.plusJakartaSans(
-                      fontSize: 13,
-                      color: const Color(0xFFCBD5E1),
+                      color: const Color(0xFFE0E7FF),
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],
               ),
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 22),
 
-            // Active Emergency Warning Banner (if any)
+            // Emergency Warning Strip if active (No heavy box)
             if (fleet.activeEmergenciesCount > 0) ...[
               Container(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 decoration: BoxDecoration(
-                  gradient: AppTheme.emergencyGradient,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppTheme.statusDanger.withValues(alpha: 0.3),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+                  color: AppTheme.softTint(context, AppTheme.accentRose),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.2),
+                      width: 8,
+                      height: 8,
+                      decoration: const BoxDecoration(
+                        color: AppTheme.accentRose,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
-                        Icons.warning_amber_rounded,
-                        color: Colors.white,
-                        size: 26,
-                      ),
                     ),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: 10),
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'PERINGATAN DARURAT (${fleet.activeEmergenciesCount})',
-                            style: GoogleFonts.plusJakartaSans(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 13,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Ada driver yang mengaktifkan sinyal SOS darurat.',
-                            style: GoogleFonts.plusJakartaSans(
-                              color: Colors.white.withValues(alpha: 0.9),
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
+                      child: Text(
+                        'Ada ${fleet.activeEmergenciesCount} sinyal darurat SOS aktif!',
+                        style: GoogleFonts.plusJakartaSans(
+                          color: AppTheme.accentRose,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                        ),
                       ),
                     ),
-                    const Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 16),
                   ],
                 ),
               ),
               const SizedBox(height: 20),
             ],
 
-            // Section Title
+            // Box-free Open Typographic Metrics (Hairline Crosshair Grid)
             Text(
-              'Status Operasional Armada',
+              'RINGKASAN ARMADA',
               style: GoogleFonts.plusJakartaSans(
-                fontSize: 16,
+                fontSize: 11,
                 fontWeight: FontWeight.w700,
-                color: AppTheme.textPrimary,
+                color: AppTheme.textSub(context),
+                letterSpacing: 0.8,
               ),
             ),
             const SizedBox(height: 12),
-
-            // Metrics Grid
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisSpacing: 14,
-              mainAxisSpacing: 14,
-              childAspectRatio: 1.45,
-              children: [
-                _buildStatCard(
-                  title: 'Total Driver',
-                  value: '${fleet.totalDrivers}',
-                  subtitle: '${fleet.onlineDrivers} Online',
-                  icon: Icons.people_alt_rounded,
-                  iconColor: AppTheme.primaryBlue,
-                  bgColor: const Color(0xFFEFF6FF),
-                ),
-                _buildStatCard(
-                  title: 'Driver Tersedia',
-                  value: '${fleet.availableDrivers}',
-                  subtitle: 'Siap Ditugaskan',
-                  icon: Icons.check_circle_rounded,
-                  iconColor: AppTheme.statusSuccess,
-                  bgColor: const Color(0xFFECFDF5),
-                ),
-                _buildStatCard(
-                  title: 'Pengiriman Berjalan',
-                  value: '${fleet.activeDeliveriesCount}',
-                  subtitle: '${fleet.deliveringDrivers} Sedang Kirim',
-                  icon: Icons.local_shipping_rounded,
-                  iconColor: AppTheme.statusInfo,
-                  bgColor: const Color(0xFFF0F9FF),
-                ),
-                _buildStatCard(
-                  title: 'Sinyal Darurat',
-                  value: '${fleet.activeEmergenciesCount}',
-                  subtitle: fleet.activeEmergenciesCount == 0 ? 'Kondisi Aman' : 'Perlu Tindakan',
-                  icon: Icons.emergency_rounded,
-                  iconColor: fleet.activeEmergenciesCount == 0
-                      ? const Color(0xFF64748B)
-                      : AppTheme.statusDanger,
-                  bgColor: fleet.activeEmergenciesCount == 0
-                      ? const Color(0xFFF1F5F9)
-                      : const Color(0xFFFEF2F2),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 24),
-
-            // Active Driver Quick Glance
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'Driver Terdaftar (${fleet.drivers.length})',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.textPrimary,
+                Expanded(
+                  child: _buildOpenMetric(
+                    context: context,
+                    title: 'Total Driver',
+                    value: '${fleet.totalDrivers}',
+                    subtitle: '${fleet.onlineDrivers} Online',
+                    accentColor: AppTheme.primaryBlue,
                   ),
                 ),
-                Text(
-                  'Sinkronisasi Live',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 12,
-                    color: AppTheme.statusSuccess,
-                    fontWeight: FontWeight.w600,
+                Container(
+                  width: 1,
+                  height: 62,
+                  color: AppTheme.borderColor(context),
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 18),
+                    child: _buildOpenMetric(
+                      context: context,
+                      title: 'Driver Siap',
+                      value: '${fleet.availableDrivers}',
+                      subtitle: 'Tersedia tugas',
+                      accentColor: AppTheme.accentTeal,
+                    ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              child: Divider(height: 1, color: AppTheme.borderColor(context)),
+            ),
+            Row(
+              children: [
+                Expanded(
+                  child: _buildOpenMetric(
+                    context: context,
+                    title: 'Pengiriman',
+                    value: '${fleet.activeDeliveriesCount}',
+                    subtitle: '${fleet.deliveringDrivers} Dalam rute',
+                    accentColor: AppTheme.accentViolet,
+                  ),
+                ),
+                Container(
+                  width: 1,
+                  height: 62,
+                  color: AppTheme.borderColor(context),
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 18),
+                    child: _buildOpenMetric(
+                      context: context,
+                      title: 'Sinyal SOS',
+                      value: '${fleet.activeEmergenciesCount}',
+                      subtitle: fleet.activeEmergenciesCount == 0
+                          ? 'Semua aman'
+                          : 'Tindakan diperlukan',
+                      accentColor: fleet.activeEmergenciesCount == 0
+                          ? AppTheme.accentSky
+                          : AppTheme.accentRose,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 28),
+
+            // Driver List Section (Clean Divider-Separated Rows, No Boxes)
+            Text(
+              'DAFTAR DRIVER (${fleet.drivers.length})',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.textSub(context),
+                letterSpacing: 0.8,
+              ),
+            ),
+            const SizedBox(height: 10),
 
             if (fleet.drivers.isEmpty)
-              Container(
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 28),
                 child: Center(
-                  child: Column(
-                    children: [
-                      const Icon(Icons.drive_eta_outlined, size: 40, color: Color(0xFF94A3B8)),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Belum ada data driver.',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.textSecondary,
-                        ),
-                      ),
-                    ],
+                  child: Text(
+                    'Belum ada driver terdaftar.',
+                    style: GoogleFonts.plusJakartaSans(
+                      color: AppTheme.textSub(context),
+                      fontSize: 13,
+                    ),
                   ),
                 ),
               )
             else
-              ...fleet.drivers.map((drv) {
+              ...List.generate(fleet.drivers.length, (index) {
+                final drv = fleet.drivers[index];
                 final isAvailable = drv.operationalStatus == 'AVAILABLE';
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: isAvailable
-                              ? AppTheme.statusSuccess.withValues(alpha: 0.12)
-                              : AppTheme.primaryBlue.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Icon(
-                          Icons.person_rounded,
-                          color: isAvailable ? AppTheme.statusSuccess : AppTheme.primaryBlue,
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              drv.driverName,
+                final isDelivering = drv.operationalStatus == 'ON_DELIVERY' ||
+                    drv.operationalStatus == 'IN_TRANSIT';
+                final badgeColor = isAvailable
+                    ? AppTheme.accentTeal
+                    : (isDelivering ? AppTheme.primaryBlue : AppTheme.textSub(context));
+                final initial = drv.driverName.trim().isNotEmpty
+                    ? drv.driverName.trim()[0].toUpperCase()
+                    : 'D';
+
+                return Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: AppTheme.softTint(context, badgeColor),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Text(
+                              initial,
                               style: GoogleFonts.plusJakartaSans(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 14,
-                                color: AppTheme.textPrimary,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: badgeColor,
                               ),
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Kode: ${drv.employeeCode} • ID: ${drv.driverId.substring(0, 8)}...',
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 12,
-                                color: AppTheme.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: isAvailable
-                              ? AppTheme.statusSuccess.withValues(alpha: 0.1)
-                              : const Color(0xFFF1F5F9),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          drv.operationalStatus,
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: isAvailable ? AppTheme.statusSuccess : const Color(0xFF64748B),
                           ),
-                        ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  drv.driverName,
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 14.5,
+                                    color: AppTheme.textMain(context),
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Kode: ${drv.employeeCode}',
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 12,
+                                    color: AppTheme.textSub(context),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: AppTheme.softTint(context, badgeColor),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              isAvailable ? 'Tersedia' : drv.operationalStatus,
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: badgeColor,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                    if (index < fleet.drivers.length - 1)
+                      Divider(height: 1, color: AppTheme.borderColor(context)),
+                  ],
                 );
               }),
           ],
@@ -408,68 +405,90 @@ class OwnerDashboardView extends StatelessWidget {
     );
   }
 
-  Widget _buildStatCard({
+  Widget _buildHeaderAction({
+    required BuildContext context,
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onTap,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: AppTheme.scaffoldBg(context),
+        borderRadius: BorderRadius.circular(11),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(11),
+          child: Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(11),
+              border: Border.all(color: AppTheme.borderColor(context)),
+            ),
+            child: Icon(
+              icon,
+              size: 19,
+              color: AppTheme.textMain(context),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOpenMetric({
+    required BuildContext context,
     required String title,
     required String value,
     required String subtitle,
-    required IconData icon,
-    required Color iconColor,
-    required Color bgColor,
+    required Color accentColor,
   }) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                title,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: const Color(0xFF64748B),
-                ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(
+                color: accentColor,
+                shape: BoxShape.circle,
               ),
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: bgColor,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(icon, size: 18, color: iconColor),
+            ),
+            const SizedBox(width: 7),
+            Text(
+              title,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppTheme.textSub(context),
               ),
-            ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          value,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 30,
+            fontWeight: FontWeight.w800,
+            color: AppTheme.textMain(context),
+            height: 1.05,
+            letterSpacing: -0.5,
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                value,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                  color: AppTheme.textPrimary,
-                ),
-              ),
-              Text(
-                subtitle,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 11,
-                  color: const Color(0xFF94A3B8),
-                ),
-              ),
-            ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          subtitle,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+            color: accentColor,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

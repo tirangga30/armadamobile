@@ -4,7 +4,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 import 'package:provider/provider.dart';
 import '../../../core/config/theme.dart';
+import '../../../core/services/osrm_routing_service.dart';
 import '../../../core/widgets/armada_osm_map.dart';
+import '../../../core/widgets/armada_sidebar_nav.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/storage/secure_storage_service.dart';
 import '../../../data/repositories/armada_api_service.dart';
@@ -21,6 +23,8 @@ class DriverTrackingView extends StatefulWidget {
 class _DriverTrackingViewState extends State<DriverTrackingView> {
   List<LatLng>? _roadPolylinePoints;
   String? _loadedDeliveryId;
+  LatLng? _lastRoutedDriverPos;
+  bool _isFetchingRoute = false;
   DriverTrackingProvider? _trackingProvider;
 
   @override
@@ -59,25 +63,74 @@ class _DriverTrackingViewState extends State<DriverTrackingView> {
     return active.id;
   }
 
+  LatLng _getNormalizedDriverPos(DriverTrackingProvider tracking) {
+    final pos = tracking.currentPosition;
+    final lat = pos?.latitude ?? -6.2088;
+    final lng = pos?.longitude ?? 106.8456;
+    final isOutsideIndonesia = lat > 10 || lat < -15 || lng < 95 || lng > 145;
+    return isOutsideIndonesia ? const LatLng(-6.1980, 106.8450) : LatLng(lat, lng);
+  }
+
   void _onTrackingChanged() {
     if (!mounted) return;
     final tracking = context.read<DriverTrackingProvider>();
     final activeId = _resolveActiveDeliveryId(tracking);
-    if (activeId != null && activeId != _loadedDeliveryId) {
+    if (activeId == null) return;
+
+    final driverPos = _getNormalizedDriverPos(tracking);
+    final movedEnough = _lastRoutedDriverPos == null ||
+        (driverPos.latitude - _lastRoutedDriverPos!.latitude).abs() > 0.002 ||
+        (driverPos.longitude - _lastRoutedDriverPos!.longitude).abs() > 0.002;
+
+    if (activeId != _loadedDeliveryId || movedEnough) {
       _fetchRoadPolyline(activeId);
     }
   }
 
   Future<void> _fetchRoadPolyline(String deliveryId) async {
-    if (_loadedDeliveryId == deliveryId && _roadPolylinePoints != null) return;
+    if (_isFetchingRoute) return;
+    _isFetchingRoute = true;
     _loadedDeliveryId = deliveryId;
-    ArmadaApiService api;
+
+    final tracking = context.read<DriverTrackingProvider>();
+    final driverPos = _getNormalizedDriverPos(tracking);
+    _lastRoutedDriverPos = driverPos;
+
     try {
-      api = context.read<ArmadaApiService>();
-    } catch (_) {
-      api = ArmadaApiService(client: DioClient(storageService: SecureStorageService()));
-    }
-    try {
+      final activeDelivery = tracking.assignedDeliveries.firstWhere(
+        (d) => d.id == deliveryId,
+        orElse: () => tracking.assignedDeliveries.first,
+      );
+
+      final orderedStops = List.of(activeDelivery.stops)
+        ..sort((a, b) => a.sequence.compareTo(b.sequence));
+
+      final waypoints = <LatLng>[driverPos];
+      for (final s in orderedStops) {
+        if (s.latitude != null && s.longitude != null) {
+          waypoints.add(LatLng(s.latitude!, s.longitude!));
+        }
+      }
+
+      if (waypoints.length >= 2) {
+        // Fetch street-by-street road geometry from OSRM
+        final osrmPoints = await OsrmRoutingService.fetchRoadRoute(waypoints);
+        if (!mounted) return;
+        if (osrmPoints != null && osrmPoints.length >= 2) {
+          setState(() {
+            _roadPolylinePoints = osrmPoints;
+          });
+          return;
+        }
+      }
+
+      // Secondary fallback: backend stored route geometry if OSRM unavailable
+      ArmadaApiService api;
+      try {
+        api = context.read<ArmadaApiService>();
+      } catch (_) {
+        api = ArmadaApiService(client: DioClient(storageService: SecureStorageService()));
+      }
       final routeGeo = await api.getCurrentDeliveryRoute(deliveryId);
       if (!mounted) return;
       if (routeGeo != null && routeGeo.polylinePoints.isNotEmpty) {
@@ -85,7 +138,10 @@ class _DriverTrackingViewState extends State<DriverTrackingView> {
           _roadPolylinePoints = routeGeo.polylinePoints;
         });
       }
-    } catch (_) {}
+    } catch (_) {
+    } finally {
+      _isFetchingRoute = false;
+    }
   }
 
   @override
@@ -172,42 +228,33 @@ class _DriverTrackingViewState extends State<DriverTrackingView> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppTheme.scaffoldBg(context),
       appBar: AppBar(
+        backgroundColor: AppTheme.cardBg(context),
+        elevation: 0,
+        leading: ArmadaSidebarScope.shouldShowMenuButton(context)
+            ? const ArmadaDrawerMenuButton()
+            : null,
         title: Text(
           'Pelacak GPS & Telemetri',
           style: GoogleFonts.plusJakartaSans(
             fontWeight: FontWeight.w700,
-            fontSize: 18,
+            fontSize: 17,
+            color: AppTheme.textMain(context),
           ),
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 108),
         children: [
-          // GPS Status Header Card
+          // GPS Status Header Card (Solid Flat Color, No Gradient)
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              gradient: tracking.isTracking
-                  ? const LinearGradient(
-                      colors: [Color(0xFF065F46), Color(0xFF047857)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    )
-                  : const LinearGradient(
-                      colors: [Color(0xFF334155), Color(0xFF1E293B)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.1),
-                  blurRadius: 15,
-                  offset: const Offset(0, 6),
-                ),
-              ],
+              color: tracking.isTracking
+                  ? AppTheme.accentTeal
+                  : const Color(0xFF334155),
+              borderRadius: BorderRadius.circular(16),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -301,13 +348,14 @@ class _DriverTrackingViewState extends State<DriverTrackingView> {
 
           const SizedBox(height: 20),
 
-          // Coordinates Grid
+          // Open-Canvas Typographic Coordinates Grid (No Boxes)
           Text(
-            'Telemetri Lokasi Fisik Device',
+            'TELEMETRI LOKASI DEVICE',
             style: GoogleFonts.plusJakartaSans(
-              fontSize: 15,
+              fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: AppTheme.textPrimary,
+              color: AppTheme.textSub(context),
+              letterSpacing: 0.8,
             ),
           ),
           const SizedBox(height: 12),
@@ -315,94 +363,94 @@ class _DriverTrackingViewState extends State<DriverTrackingView> {
           Row(
             children: [
               Expanded(
-                child: _buildTelemetryBox(
+                child: _buildOpenTelemetry(
                   title: 'Latitude',
                   val: lat.toStringAsFixed(6),
-                  icon: Icons.explore_outlined,
+                  accentColor: AppTheme.primaryBlue,
                 ),
               ),
-              const SizedBox(width: 12),
+              Container(width: 1, height: 48, color: AppTheme.borderColor(context)),
               Expanded(
-                child: _buildTelemetryBox(
-                  title: 'Longitude',
-                  val: lng.toStringAsFixed(6),
-                  icon: Icons.explore_rounded,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 16),
+                  child: _buildOpenTelemetry(
+                    title: 'Longitude',
+                    val: lng.toStringAsFixed(6),
+                    accentColor: AppTheme.accentViolet,
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Divider(height: 1, color: AppTheme.borderColor(context)),
+          ),
           Row(
             children: [
               Expanded(
-                child: _buildTelemetryBox(
+                child: _buildOpenTelemetry(
                   title: 'Akurasi GPS',
-                  val: '±${accuracy.toStringAsFixed(1)} meter',
-                  icon: Icons.gps_fixed_rounded,
+                  val: '±${accuracy.toStringAsFixed(1)} m',
+                  accentColor: AppTheme.accentTeal,
                 ),
               ),
-              const SizedBox(width: 12),
+              Container(width: 1, height: 48, color: AppTheme.borderColor(context)),
               Expanded(
-                child: _buildTelemetryBox(
-                  title: 'Kecepatan',
-                  val: '${speed.toStringAsFixed(1)} km/h',
-                  icon: Icons.speed_rounded,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 16),
+                  child: _buildOpenTelemetry(
+                    title: 'Kecepatan',
+                    val: '${speed.toStringAsFixed(1)} km/h',
+                    accentColor: AppTheme.accentSky,
+                  ),
                 ),
               ),
             ],
           ),
 
-          const SizedBox(height: 24),
+          const SizedBox(height: 26),
 
-          // Satellites & Power Efficiency Card
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+          // Box-Free Signal & Diagnostics Section
+          Text(
+            'STATUS SINYAL & DIAGNOSTIK',
+            style: GoogleFonts.plusJakartaSans(
+              fontWeight: FontWeight.w700,
+              fontSize: 11,
+              color: AppTheme.textSub(context),
+              letterSpacing: 0.8,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          ),
+          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  children: [
-                    const Icon(Icons.satellite_alt_rounded, color: AppTheme.statusSuccess, size: 20),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Status Sinyal & Diagnostik Telemetri',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                        color: AppTheme.textPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text('Satelit Navigasi', style: GoogleFonts.plusJakartaSans(fontSize: 12, color: const Color(0xFF64748B))),
-                    Text('Terkunci (High Accuracy)', style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.statusSuccess)),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text('Mode Pembaruan', style: GoogleFonts.plusJakartaSans(fontSize: 12, color: const Color(0xFF64748B))),
-                    Text('Adaptive Interval (15 Detik)', style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary)),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text('Penyedia Peta (Map Tile)', style: GoogleFonts.plusJakartaSans(fontSize: 12, color: const Color(0xFF64748B))),
-                    Text('OpenStreetMap (OSM)', style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.primaryBlue)),
-                  ],
-                ),
+                Text('Satelit Navigasi', style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: AppTheme.textSub(context))),
+                Text('Terkunci (Akurat)', style: GoogleFonts.plusJakartaSans(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.accentTeal)),
+              ],
+            ),
+          ),
+          Divider(height: 1, color: AppTheme.borderColor(context)),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Mode Pembaruan', style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: AppTheme.textSub(context))),
+                Text('Interval 15 Detik', style: GoogleFonts.plusJakartaSans(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.textMain(context))),
+              ],
+            ),
+          ),
+          Divider(height: 1, color: AppTheme.borderColor(context)),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Penyedia Peta', style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: AppTheme.textSub(context))),
+                Text('OpenStreetMap', style: GoogleFonts.plusJakartaSans(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.primaryBlue)),
               ],
             ),
           ),
@@ -460,46 +508,45 @@ class _DriverTrackingViewState extends State<DriverTrackingView> {
     );
   }
 
-  Widget _buildTelemetryBox({
+  Widget _buildOpenTelemetry({
     required String title,
     required String val,
-    required IconData icon,
+    required Color accentColor,
   }) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                title,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: const Color(0xFF64748B),
-                ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(
+                color: accentColor,
+                shape: BoxShape.circle,
               ),
-              Icon(icon, size: 16, color: AppTheme.primaryBlue),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            val,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 15,
-              fontWeight: FontWeight.w800,
-              color: AppTheme.textPrimary,
             ),
+            const SizedBox(width: 6),
+            Text(
+              title,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: AppTheme.textSub(context),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 5),
+        Text(
+          val,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+            color: AppTheme.textMain(context),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

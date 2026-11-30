@@ -16,6 +16,7 @@ import 'features/owner/owner_shell.dart';
 import 'providers/auth_provider.dart';
 import 'providers/driver_tracking_provider.dart';
 import 'providers/fleet_provider.dart';
+import 'providers/theme_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -34,6 +35,11 @@ void main() async {
         Provider<ArmadaApiService>.value(value: apiService),
         Provider<SocketRealtimeService>.value(value: socketService),
         Provider<LocalOutboxService>.value(value: outboxService),
+        ChangeNotifierProvider<ThemeProvider>(
+          create: (_) => ThemeProvider(
+            storageService: storageService,
+          ),
+        ),
         ChangeNotifierProvider<AuthProvider>(
           create: (_) => AuthProvider(
             apiService: apiService,
@@ -65,10 +71,14 @@ class ArmadaMobileApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = context.watch<ThemeProvider>();
+
     return MaterialApp(
       title: AppConfig.appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: themeProvider.themeMode,
       home: const AuthGate(),
     );
   }
@@ -106,7 +116,7 @@ class SplashScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0B132B),
+      backgroundColor: AppTheme.scaffoldBg(context),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -115,15 +125,8 @@ class SplashScreen extends StatelessWidget {
               width: 80,
               height: 80,
               decoration: BoxDecoration(
-                gradient: AppTheme.primaryGradient,
+                color: AppTheme.primaryBlue,
                 borderRadius: BorderRadius.circular(24),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppTheme.primaryBlue.withValues(alpha: 0.5),
-                    blurRadius: 25,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
               ),
               child: const Icon(
                 Icons.local_shipping_rounded,
@@ -137,7 +140,7 @@ class SplashScreen extends StatelessWidget {
               style: GoogleFonts.plusJakartaSans(
                 fontSize: 24,
                 fontWeight: FontWeight.w800,
-                color: Colors.white,
+                color: AppTheme.textMain(context),
                 letterSpacing: 1.5,
               ),
             ),
@@ -146,7 +149,7 @@ class SplashScreen extends StatelessWidget {
               'Memuat Sesi Pengguna...',
               style: GoogleFonts.plusJakartaSans(
                 fontSize: 13,
-                color: const Color(0xFF94A3B8),
+                color: AppTheme.textSub(context),
               ),
             ),
             const SizedBox(height: 32),

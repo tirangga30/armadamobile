@@ -2,17 +2,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/config/theme.dart';
-import '../../core/network/dio_client.dart';
 import '../../core/services/socket_realtime_service.dart';
-import '../../core/storage/secure_storage_service.dart';
+import '../../core/widgets/armada_curved_nav_bar.dart';
+import '../../core/widgets/armada_sidebar_nav.dart';
 import '../../core/widgets/emergency_alert_banner.dart';
 import '../../data/models/realtime_envelope.dart';
-import '../../data/models/webrtc_session_model.dart';
-import '../../data/repositories/armada_api_service.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/driver_tracking_provider.dart';
-import '../communication/call_session_screen.dart';
-import '../communication/widgets/incoming_call_dialog.dart';
 import 'views/driver_home_view.dart';
 import 'views/driver_tracking_view.dart';
 import 'views/driver_sos_view.dart';
@@ -26,12 +22,10 @@ class DriverShell extends StatefulWidget {
 }
 
 class _DriverShellState extends State<DriverShell> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   int _currentIndex = 0;
   RealtimeEmergencyPayload? _activeEmergencyAlert;
   StreamSubscription? _emergencySub;
-  StreamSubscription? _callInviteSub;
-  bool _showingCallDialog = false;
-  bool _isInCall = false;
 
   final List<Widget> _views = const [
     DriverHomeView(),
@@ -65,121 +59,8 @@ class _DriverShellState extends State<DriverShell> {
             });
           }
         });
-        _callInviteSub = socketService.callInviteStream.listen((invite) {
-          _handleIncomingCallInvite(invite, socketService);
-        });
       } catch (e) {
         debugPrint('Socket service connect notice in DriverShell: $e');
-      }
-    });
-  }
-
-  void _handleIncomingCallInvite(
-    Map<String, dynamic> invite,
-    SocketRealtimeService socketService,
-  ) {
-    final sessionId = invite['sessionId']?.toString() ?? '';
-    if (sessionId.isEmpty) return;
-
-    if (!mounted || _showingCallDialog || _isInCall) {
-      if (_isInCall) {
-        socketService.sendCallRespond(sessionId, 'DECLINE');
-      }
-      return;
-    }
-
-    final type = invite['type']?.toString() ?? 'VOICE_PTT';
-    final driverId = invite['driverId']?.toString() ?? '';
-    final deliveryId = invite['deliveryId']?.toString();
-    final turnRaw = invite['turnCredentials'];
-    TurnCredentialsModel? turnCredentials;
-    if (turnRaw is Map) {
-      turnCredentials = TurnCredentialsModel.fromJson(
-        Map<String, dynamic>.from(turnRaw),
-      );
-    }
-
-    _showingCallDialog = true;
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogCtx) => IncomingCallDialog(
-        callerName: 'Pusat Armada (Owner)',
-        callType: type,
-        deliveryId: deliveryId,
-        onAccept: () async {
-          Navigator.of(dialogCtx).pop();
-          _showingCallDialog = false;
-          _isInCall = true;
-
-          ArmadaApiService api;
-          try {
-            api = context.read<ArmadaApiService>();
-          } catch (_) {
-            api = ArmadaApiService(
-              client: DioClient(storageService: SecureStorageService()),
-            );
-          }
-
-          try {
-            await api.respondToCallSession(sessionId, action: 'ACCEPT');
-          } catch (_) {}
-
-          socketService.sendCallRespond(sessionId, 'ACCEPT');
-          socketService.joinRoom('session:$sessionId');
-
-          if (mounted) {
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => CallSessionScreen(
-                  session: CallSessionModel(
-                    sessionId: sessionId,
-                    type: type,
-                    ownerId: invite['_actorUserId']?.toString() ?? '',
-                    driverId: driverId,
-                    driverName: 'Pusat Armada (Owner)',
-                    status: 'ACTIVE',
-                    deliveryId: deliveryId,
-                    turnCredentials: turnCredentials,
-                  ),
-                  isCaller: false,
-                ),
-              ),
-            ).then((_) {
-              if (mounted) {
-                setState(() => _isInCall = false);
-              } else {
-                _isInCall = false;
-              }
-            });
-          } else {
-            _isInCall = false;
-          }
-        },
-        onDecline: () async {
-          Navigator.of(dialogCtx).pop();
-          _showingCallDialog = false;
-
-          ArmadaApiService api;
-          try {
-            api = context.read<ArmadaApiService>();
-          } catch (_) {
-            api = ArmadaApiService(
-              client: DioClient(storageService: SecureStorageService()),
-            );
-          }
-
-          try {
-            await api.respondToCallSession(sessionId, action: 'DECLINE');
-          } catch (_) {}
-          socketService.sendCallRespond(sessionId, 'DECLINE');
-        },
-      ),
-    ).then((_) {
-      if (mounted) {
-        setState(() => _showingCallDialog = false);
-      } else {
-        _showingCallDialog = false;
       }
     });
   }
@@ -187,17 +68,41 @@ class _DriverShellState extends State<DriverShell> {
   @override
   void dispose() {
     _emergencySub?.cancel();
-    _callInviteSub?.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final tracking = context.watch<DriverTrackingProvider>();
+    final isDesktop = MediaQuery.of(context).size.width >= 800;
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      body: Stack(
+    const sections = [
+      ArmadaNavSection(
+        title: 'Operasional Driver',
+        items: [
+          ArmadaNavItem(index: 0, label: 'Daftar Tugas'),
+          ArmadaNavItem(index: 1, label: 'Pelacakan GPS'),
+          ArmadaNavItem(index: 2, label: 'Laporan SOS'),
+        ],
+      ),
+      ArmadaNavSection(
+        title: 'Akun & Pengaturan',
+        items: [
+          ArmadaNavItem(index: 3, label: 'Profil & Tema'),
+        ],
+      ),
+    ];
+
+    void selectTab(int index, {bool closeDrawer = false}) {
+      setState(() => _currentIndex = index);
+      if (closeDrawer) {
+        Navigator.of(context).pop();
+      }
+    }
+
+    final mainContent = ArmadaSidebarScope(
+      openDrawer: () => _scaffoldKey.currentState?.openDrawer(),
+      showMenuButton: false,
+      child: Stack(
         children: [
           IndexedStack(
             index: _currentIndex,
@@ -222,63 +127,63 @@ class _DriverShellState extends State<DriverShell> {
             ),
         ],
       ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.06),
-              blurRadius: 16,
-              offset: const Offset(0, -4),
+    );
+
+    return Scaffold(
+      key: _scaffoldKey,
+      backgroundColor: AppTheme.scaffoldBg(context),
+      extendBody: !isDesktop,
+      body: isDesktop
+          ? Row(
+              children: [
+                SizedBox(
+                  width: 256,
+                  child: ArmadaSidebarNav(
+                    sections: sections,
+                    selectedIndex: _currentIndex,
+                    accentColor: AppTheme.primaryBlue,
+                    onItemSelected: (index) => selectTab(index),
+                  ),
+                ),
+                VerticalDivider(
+                  width: 1,
+                  thickness: 1,
+                  color: AppTheme.borderColor(context),
+                ),
+                Expanded(child: mainContent),
+              ],
+            )
+          : mainContent,
+      bottomNavigationBar: isDesktop
+          ? null
+          : ArmadaCurvedNavBar(
+              currentIndex: _currentIndex,
+              onTap: (index) => selectTab(index),
+              defaultActiveColor: AppTheme.primaryBlue,
+              items: const [
+                ArmadaCurvedNavItem(
+                  icon: Icons.assignment_outlined,
+                  activeIcon: Icons.assignment_rounded,
+                  label: 'Tugas',
+                ),
+                ArmadaCurvedNavItem(
+                  icon: Icons.location_on_outlined,
+                  activeIcon: Icons.location_on_rounded,
+                  label: 'GPS',
+                ),
+                ArmadaCurvedNavItem(
+                  icon: Icons.warning_amber_rounded,
+                  activeIcon: Icons.warning_rounded,
+                  label: 'SOS',
+                  activeColor: AppTheme.statusDanger,
+                ),
+                ArmadaCurvedNavItem(
+                  icon: Icons.person_outline_rounded,
+                  activeIcon: Icons.person_rounded,
+                  label: 'Profil',
+                ),
+              ],
             ),
-          ],
-        ),
-        child: SafeArea(
-          child: NavigationBar(
-            selectedIndex: _currentIndex,
-            onDestinationSelected: (index) {
-              setState(() {
-                _currentIndex = index;
-              });
-            },
-            backgroundColor: Colors.white,
-            elevation: 0,
-            indicatorColor: AppTheme.statusSuccess.withValues(alpha: 0.15),
-            destinations: [
-              const NavigationDestination(
-                icon: Icon(Icons.assignment_outlined),
-                selectedIcon: Icon(Icons.assignment_rounded, color: AppTheme.statusSuccess),
-                label: 'Tugas Saya',
-              ),
-              NavigationDestination(
-                icon: Badge(
-                  isLabelVisible: tracking.isTracking,
-                  backgroundColor: AppTheme.statusSuccess,
-                  smallSize: 8,
-                  child: const Icon(Icons.location_on_outlined),
-                ),
-                selectedIcon: Badge(
-                  isLabelVisible: tracking.isTracking,
-                  backgroundColor: AppTheme.statusSuccess,
-                  smallSize: 8,
-                  child: const Icon(Icons.location_on_rounded, color: AppTheme.statusSuccess),
-                ),
-                label: 'GPS Tracker',
-              ),
-              const NavigationDestination(
-                icon: Icon(Icons.warning_amber_rounded, color: AppTheme.statusDanger),
-                selectedIcon: Icon(Icons.warning_rounded, color: AppTheme.statusDanger),
-                label: 'SOS Darurat',
-              ),
-              const NavigationDestination(
-                icon: Icon(Icons.person_outline_rounded),
-                selectedIcon: Icon(Icons.person_rounded, color: AppTheme.statusSuccess),
-                label: 'Profil Driver',
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

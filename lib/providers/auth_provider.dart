@@ -113,6 +113,36 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Update user profile (name/username, email, phone) locally & sync if supported
+  Future<void> updateProfile({
+    String? displayName,
+    String? email,
+    String? phone,
+  }) async {
+    final current = _user;
+    if (current == null) return;
+
+    final updatedDriver = current.driver != null && displayName != null && displayName.isNotEmpty
+        ? current.driver!.copyWith(
+            displayName: displayName,
+            phone: phone ?? current.driver!.phone,
+          )
+        : current.driver;
+
+    final updatedUser = current.copyWith(
+      username: current.driver == null && displayName != null && displayName.isNotEmpty
+          ? displayName
+          : current.username,
+      email: email ?? current.email,
+      phone: phone ?? current.phone,
+      driver: updatedDriver,
+    );
+
+    _user = updatedUser;
+    notifyListeners();
+    await _storageService.updateUserData(updatedUser);
+  }
+
   /// Logout and wipe tokens
   Future<void> logout() async {
     try {

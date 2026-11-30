@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../../core/config/theme.dart';
+import '../../../core/widgets/armada_sidebar_nav.dart';
 import '../../../providers/driver_tracking_provider.dart';
 
 class DriverSosView extends StatefulWidget {
@@ -192,37 +193,32 @@ class _DriverSosViewState extends State<DriverSosView> {
     final hasActiveSos = activeEm != null && activeEm.status == 'TRIGGERED';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppTheme.scaffoldBg(context),
       appBar: AppBar(
+        backgroundColor: AppTheme.cardBg(context),
+        elevation: 0,
+        leading: ArmadaSidebarScope.shouldShowMenuButton(context)
+            ? const ArmadaDrawerMenuButton()
+            : null,
         title: Text(
           'Bantuan Darurat (SOS)',
           style: GoogleFonts.plusJakartaSans(
             fontWeight: FontWeight.w700,
-            fontSize: 18,
+            fontSize: 17,
+            color: AppTheme.textMain(context),
           ),
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 108),
         children: [
           // If active emergency is ongoing
           if (hasActiveSos) ...[
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF991B1B), Color(0xFFDC2626)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(22),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppTheme.statusDanger.withValues(alpha: 0.35),
-                    blurRadius: 18,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
+                color: AppTheme.accentRose,
+                borderRadius: BorderRadius.circular(18),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -313,23 +309,22 @@ class _DriverSosViewState extends State<DriverSosView> {
             const SizedBox(height: 24),
           ],
 
-          // Guidance Banner
+          // Safety Notice Strip (Box-free, Dark/Light adaptive)
           Container(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              color: AppTheme.softTint(context, AppTheme.accentRose),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: AppTheme.statusDanger.withValues(alpha: 0.1),
+                  width: 8,
+                  height: 8,
+                  decoration: const BoxDecoration(
+                    color: AppTheme.accentRose,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.headset_mic_rounded, color: AppTheme.statusDanger, size: 22),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -341,14 +336,15 @@ class _DriverSosViewState extends State<DriverSosView> {
                         style: GoogleFonts.plusJakartaSans(
                           fontWeight: FontWeight.w700,
                           fontSize: 13,
-                          color: AppTheme.textPrimary,
+                          color: AppTheme.textMain(context),
                         ),
                       ),
+                      const SizedBox(height: 2),
                       Text(
                         'Tekan tombol darurat hanya saat menghadapi situasi darurat di perjalanan.',
                         style: GoogleFonts.plusJakartaSans(
-                          fontSize: 11,
-                          color: AppTheme.textSecondary,
+                          fontSize: 11.5,
+                          color: AppTheme.textSub(context),
                         ),
                       ),
                     ],
@@ -368,16 +364,12 @@ class _DriverSosViewState extends State<DriverSosView> {
                 width: 170,
                 height: 170,
                 decoration: BoxDecoration(
-                  gradient: AppTheme.emergencyGradient,
+                  color: AppTheme.accentRose,
                   shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppTheme.statusDanger.withValues(alpha: 0.4),
-                      blurRadius: 28,
-                      spreadRadius: 4,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
+                  border: Border.all(
+                    color: AppTheme.accentRose.withValues(alpha: 0.28),
+                    width: 8,
+                  ),
                 ),
                 child: Center(
                   child: tracking.isTriggeringSos
@@ -418,108 +410,86 @@ class _DriverSosViewState extends State<DriverSosView> {
 
           const SizedBox(height: 30),
 
-          // Emergency Category Selection Cards
+          // Emergency Category Selection (Box-free Divider List, Dark/Light adaptive)
           Text(
-            'Pilih Kategori Insiden',
+            'PILIH KATEGORI INSIDEN',
             style: GoogleFonts.plusJakartaSans(
-              fontSize: 15,
+              fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: AppTheme.textPrimary,
+              color: AppTheme.textSub(context),
+              letterSpacing: 0.8,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
 
           ..._emergencyTypes.map((item) {
             final isSelected = _selectedType == item['type'];
-            return GestureDetector(
+            return InkWell(
               onTap: () => setState(() => _selectedType = item['type']),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: isSelected ? AppTheme.statusDanger : const Color(0xFFE2E8F0),
-                    width: isSelected ? 1.8 : 1,
-                  ),
-                  boxShadow: isSelected
-                      ? [
-                          BoxShadow(
-                            color: AppTheme.statusDanger.withValues(alpha: 0.08),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          )
-                        ]
-                      : null,
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? AppTheme.statusDanger.withValues(alpha: 0.12)
-                            : const Color(0xFFF1F5F9),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(
-                        item['icon'] as IconData,
-                        color: isSelected ? AppTheme.statusDanger : const Color(0xFF64748B),
-                        size: 22,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item['label'] as String,
-                            style: GoogleFonts.plusJakartaSans(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13,
-                              color: isSelected ? AppTheme.statusDanger : AppTheme.textPrimary,
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 20,
+                          height: 20,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: isSelected
+                                  ? AppTheme.accentRose
+                                  : AppTheme.borderColor(context),
+                              width: isSelected ? 6 : 2,
                             ),
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            item['desc'] as String,
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 11,
-                              color: AppTheme.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      width: 22,
-                      height: 22,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: isSelected ? AppTheme.statusDanger : const Color(0xFFCBD5E1),
-                          width: isSelected ? 6.5 : 2,
                         ),
-                      ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item['label'] as String,
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13.5,
+                                  color: isSelected
+                                      ? AppTheme.accentRose
+                                      : AppTheme.textMain(context),
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                item['desc'] as String,
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 11.5,
+                                  color: AppTheme.textSub(context),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                  Divider(height: 1, color: AppTheme.borderColor(context)),
+                ],
               ),
             );
           }),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 18),
 
           // Additional Note Input
           Text(
-            'Catatan Tambahan Lapangan (Opsional)',
+            'CATATAN TAMBAHAN LAPANGAN (OPSIONAL)',
             style: GoogleFonts.plusJakartaSans(
-              fontSize: 14,
+              fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: AppTheme.textPrimary,
+              color: AppTheme.textSub(context),
+              letterSpacing: 0.8,
             ),
           ),
           const SizedBox(height: 8),

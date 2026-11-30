@@ -6,13 +6,11 @@ import '../../../data/models/delivery_model.dart';
 import '../../../data/models/create_delivery_dto.dart';
 import '../../../data/models/route_geometry_model.dart';
 import '../../../data/models/chat_model.dart';
-import '../../../data/models/webrtc_session_model.dart';
 import '../../../data/repositories/armada_api_service.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/storage/secure_storage_service.dart';
 import '../../../providers/fleet_provider.dart';
 import '../../chat/chat_conversation_view.dart';
-import '../../communication/call_session_screen.dart';
 import '../widgets/assign_driver_modal_sheet.dart';
 import '../widgets/route_optimizer_sheet.dart';
 
@@ -30,7 +28,6 @@ class OwnerDeliveryDetailView extends StatefulWidget {
 
 class _OwnerDeliveryDetailViewState extends State<OwnerDeliveryDetailView> {
   late DeliveryModel _currentDelivery;
-  bool _isInitiatingCall = false;
 
   @override
   void initState() {
@@ -92,76 +89,6 @@ class _OwnerDeliveryDetailViewState extends State<OwnerDeliveryDetailView> {
         },
       ),
     );
-  }
-
-  Future<void> _initiateCallSession(
-    BuildContext context,
-    DeliveryModel item,
-    String callType,
-  ) async {
-    if (_isInitiatingCall) return;
-    _isInitiatingCall = true;
-
-    final driverId = item.driverId;
-    if (driverId == null || driverId.isEmpty) {
-      _isInitiatingCall = false;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('ID driver tidak ditemukan pada order ini.')),
-      );
-      return;
-    }
-
-    ArmadaApiService api;
-    try {
-      api = context.read<ArmadaApiService>();
-    } catch (_) {
-      api = ArmadaApiService(
-        client: DioClient(storageService: SecureStorageService()),
-      );
-    }
-
-    try {
-      final CallSessionModel session = callType == 'VIDEO'
-          ? await api.initiateVideoSession(driverId, deliveryId: item.id)
-          : await api.initiateVoiceSession(driverId, deliveryId: item.id);
-
-      if (context.mounted) {
-        final rawDriverName = item.assignedDriver?.trim();
-        final effectiveDriverName = (rawDriverName != null && rawDriverName.isNotEmpty)
-            ? rawDriverName
-            : (session.driverName?.trim().isNotEmpty == true
-                ? session.driverName!.trim()
-                : 'Driver Pengantar');
-
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => CallSessionScreen(
-              session: session.copyWith(driverName: effectiveDriverName),
-              isCaller: true,
-            ),
-          ),
-        );
-      }
-    } catch (e) {
-      if (context.mounted) {
-        final raw = e.toString();
-        final message = raw.contains('RATE_LIMIT_EXCEEDED')
-            ? 'Terlalu banyak percobaan panggilan. Tunggu 1 menit, lalu coba lagi.'
-            : (raw.contains('DRIVER_BUSY') || raw.contains('CALL_IN_PROGRESS'))
-                ? 'Driver masih dalam panggilan lain. Coba lagi sebentar.'
-                : 'Gagal memulai panggilan: $raw';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(message),
-            backgroundColor: AppTheme.statusDanger,
-          ),
-        );
-      }
-    } finally {
-      if (mounted) {
-        _isInitiatingCall = false;
-      }
-    }
   }
 
   void _openRouteOptimizerSheet(BuildContext context) {
@@ -497,34 +424,6 @@ class _OwnerDeliveryDetailViewState extends State<OwnerDeliveryDetailView> {
                           style: OutlinedButton.styleFrom(
                             foregroundColor: AppTheme.primaryBlue,
                             side: const BorderSide(color: AppTheme.primaryBlue),
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: () => _initiateCallSession(context, item, 'VOICE_PTT'),
-                          icon: const Icon(Icons.radio_rounded, size: 16),
-                          label: const Text('PTT'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.statusSuccess,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: () => _initiateCallSession(context, item, 'VIDEO'),
-                          icon: const Icon(Icons.videocam_rounded, size: 16),
-                          label: const Text('Video'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.primaryBlue,
-                            foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(horizontal: 8),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                           ),

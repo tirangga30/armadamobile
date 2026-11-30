@@ -11,7 +11,6 @@ import '../models/route_geometry_model.dart';
 import '../models/create_delivery_dto.dart';
 import '../models/notification_model.dart';
 import '../models/chat_model.dart';
-import '../models/webrtc_session_model.dart';
 import '../models/outbox_event_model.dart';
 
 class ArmadaApiService {
@@ -602,69 +601,6 @@ class ArmadaApiService {
       );
     }
     return ChatMessageModel.fromJson(data);
-  }
-
-  /* -------------------------------------------------------------------------- */
-  /*                           WEBRTC CALL SESSIONS                             */
-  /* -------------------------------------------------------------------------- */
-
-  Future<CallSessionModel> initiateVoiceSession(String driverId, {String? deliveryId}) async {
-    final payload = <String, dynamic>{
-      'driverId': driverId,
-      'type': 'VOICE_PTT',
-    };
-    if (deliveryId != null) {
-      payload['deliveryId'] = deliveryId;
-    }
-    final res = await _client.post(
-      'voice-sessions',
-      data: payload,
-    );
-    final data = res['data'];
-    if (data == null || data is! Map<String, dynamic>) {
-      throw ApiException(
-        code: 'INITIATE_CALL_FAILED',
-        message: 'Gagal memulai sesi panggilan suara.',
-      );
-    }
-    return CallSessionModel.fromJson(data);
-  }
-
-  Future<CallSessionModel> initiateVideoSession(String driverId, {String? deliveryId}) async {
-    final payload = <String, dynamic>{
-      'driverId': driverId,
-      'type': 'VIDEO',
-    };
-    if (deliveryId != null) {
-      payload['deliveryId'] = deliveryId;
-    }
-    final res = await _client.post(
-      'video-sessions',
-      data: payload,
-    );
-    final data = res['data'];
-    if (data == null || data is! Map<String, dynamic>) {
-      throw ApiException(
-        code: 'INITIATE_VIDEO_FAILED',
-        message: 'Gagal meminta sesi panggilan video.',
-      );
-    }
-    return CallSessionModel.fromJson(data);
-  }
-
-  Future<void> respondToCallSession(String sessionId, {required String action}) async {
-    await _client.post(
-      'realtime/sessions/$sessionId/respond',
-      data: {'action': action},
-    );
-  }
-
-  Future<void> endCallSession(String sessionId) async {
-    try {
-      await _client.post('realtime/sessions/$sessionId/end');
-    } catch (e) {
-      debugPrint('Notice ending call session: $e');
-    }
   }
 
   /* -------------------------------------------------------------------------- */

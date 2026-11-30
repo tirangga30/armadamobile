@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../../core/config/theme.dart';
+import '../../../core/widgets/armada_sidebar_nav.dart';
 import '../../../data/models/emergency_model.dart';
 import '../../../providers/fleet_provider.dart';
 
@@ -13,62 +14,70 @@ class OwnerEmergencyView extends StatelessWidget {
     final fleet = context.watch<FleetProvider>();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppTheme.scaffoldBg(context),
       appBar: AppBar(
+        backgroundColor: AppTheme.cardBg(context),
+        elevation: 0,
+        leading: ArmadaSidebarScope.shouldShowMenuButton(context)
+            ? const ArmadaDrawerMenuButton()
+            : null,
         title: Text(
           'Pusat Peringatan Darurat (SOS)',
           style: GoogleFonts.plusJakartaSans(
             fontWeight: FontWeight.w700,
-            fontSize: 18,
+            fontSize: 17,
+            color: AppTheme.textMain(context),
           ),
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded),
-            onPressed: () => fleet.fetchAllData(),
-            tooltip: 'Perbarui SOS',
-          ),
-        ],
       ),
       body: fleet.emergencies.isEmpty
           ? Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: AppTheme.statusSuccess.withValues(alpha: 0.1),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.shield_rounded,
-                      size: 48,
-                      color: AppTheme.statusSuccess,
-                    ),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+                  decoration: BoxDecoration(
+                    color: AppTheme.cardBg(context),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppTheme.accentBorder(context, AppTheme.accentTeal)),
                   ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Semua Armada Dalam Kondisi Aman',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: AppTheme.textPrimary,
-                    ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 12,
+                        height: 12,
+                        decoration: const BoxDecoration(
+                          color: AppTheme.accentTeal,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        'Semua Armada Dalam Kondisi Aman',
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.textMain(context),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Tidak ada sinyal SOS darurat aktif saat ini.',
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 13,
+                          color: AppTheme.textSub(context),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Tidak ada sinyal SOS darurat aktif saat ini.',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 13,
-                      color: AppTheme.textSecondary,
-                    ),
-                  ),
-                ],
+                ),
               ),
             )
           : ListView.builder(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 108),
               itemCount: fleet.emergencies.length,
               itemBuilder: (context, idx) {
                 final em = fleet.emergencies[idx];
@@ -80,167 +89,121 @@ class OwnerEmergencyView extends StatelessWidget {
 
   Widget _buildEmergencyCard(BuildContext context, EmergencyModel em, FleetProvider fleet) {
     final isTriggered = em.status == 'TRIGGERED';
+    final statusColor = isTriggered ? AppTheme.accentRose : AppTheme.accentTeal;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isTriggered ? AppTheme.statusDanger : const Color(0xFFE2E8F0),
-          width: isTriggered ? 1.5 : 1,
-        ),
-        boxShadow: isTriggered
-            ? [
-                BoxShadow(
-                  color: AppTheme.statusDanger.withValues(alpha: 0.12),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ]
-            : null,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: (isTriggered ? AppTheme.statusDanger : const Color(0xFF64748B))
-                            .withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Icon(
-                        Icons.warning_amber_rounded,
-                        color: isTriggered ? AppTheme.statusDanger : const Color(0xFF64748B),
-                        size: 20,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        em.emergencyType,
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          color: isTriggered ? AppTheme.statusDanger : AppTheme.textPrimary,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: isTriggered
-                      ? AppTheme.statusDanger.withValues(alpha: 0.1)
-                      : AppTheme.statusSuccess.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  em.status,
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: isTriggered ? AppTheme.statusDanger : AppTheme.statusSuccess,
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  width: 3.5,
+                  decoration: BoxDecoration(
+                    color: statusColor,
+                    borderRadius: BorderRadius.circular(4),
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            em.note ?? 'Peringatan darurat otomatis dari aplikasi driver.',
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 13,
-              color: const Color(0xFF334155),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Driver: ${em.driver?.displayName ?? "Driver #"} (${em.driver?.employeeCode ?? ""})',
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              em.emergencyType,
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: isTriggered ? AppTheme.accentRose : AppTheme.textMain(context),
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: AppTheme.softTint(context, statusColor),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              em.status,
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: statusColor,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        em.note ?? 'Peringatan darurat otomatis dari aplikasi driver.',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 13,
+                          color: AppTheme.textMain(context),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Driver: ${em.driver?.displayName ?? "Driver #"} (${em.driver?.employeeCode ?? ""})'
+                        '${em.driver?.phone != null && em.driver!.phone!.isNotEmpty ? " • ${em.driver!.phone!}" : ""}',
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
+                          color: AppTheme.textSub(context),
                         ),
-                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
-                    if (em.driver?.phone != null && em.driver!.phone!.isNotEmpty) ...[
-                      const SizedBox(width: 8),
+                      const SizedBox(height: 2),
                       Text(
-                        em.driver!.phone!,
+                        'Koordinat GPS: ${em.latitude}, ${em.longitude}',
                         style: GoogleFonts.plusJakartaSans(
-                          fontSize: 12,
+                          fontSize: 11.5,
                           color: AppTheme.primaryBlue,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
+                      if (isTriggered) ...[
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: () async {
+                              final ok = await fleet.resolveEmergency(em.id);
+                              if (ok && context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Status darurat telah diselesaikan (RESOLVED).'),
+                                    backgroundColor: AppTheme.statusSuccess,
+                                  ),
+                                );
+                              }
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppTheme.accentTeal,
+                              padding: const EdgeInsets.symmetric(vertical: 11),
+                            ),
+                            child: const Text('Tandai Sebagai Selesai (Resolve)'),
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Koordinat GPS: ${em.latitude}, ${em.longitude}',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 11,
-                    color: const Color(0xFF64748B),
                   ),
                 ),
               ],
             ),
           ),
-          if (isTriggered) ...[
-            const SizedBox(height: 14),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () async {
-                  final ok = await fleet.resolveEmergency(em.id);
-                  if (ok && context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Status darurat telah diselesaikan (RESOLVED).'),
-                        backgroundColor: AppTheme.statusSuccess,
-                      ),
-                    );
-                  }
-                },
-                icon: const Icon(Icons.check_circle_outline_rounded, size: 18),
-                label: const Text('Tandai Sebagai Selesai (Resolve)'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.statusSuccess,
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
+        ),
+        Divider(height: 1, color: AppTheme.borderColor(context)),
+      ],
     );
   }
 }

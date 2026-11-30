@@ -148,6 +148,28 @@ class DriverProfile {
       'operationalStatus': operationalStatus,
     };
   }
+
+  DriverProfile copyWith({
+    String? id,
+    String? userId,
+    String? organizationId,
+    String? employeeCode,
+    String? displayName,
+    String? phone,
+    String? activeVehicleId,
+    String? operationalStatus,
+  }) {
+    return DriverProfile(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      organizationId: organizationId ?? this.organizationId,
+      employeeCode: employeeCode ?? this.employeeCode,
+      displayName: displayName ?? this.displayName,
+      phone: phone ?? this.phone,
+      activeVehicleId: activeVehicleId ?? this.activeVehicleId,
+      operationalStatus: operationalStatus ?? this.operationalStatus,
+    );
+  }
 }
 
 class AuthData {

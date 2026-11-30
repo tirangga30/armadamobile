@@ -9,6 +9,7 @@ class SecureStorageService {
   static const String _keyUserData = 'armada_user_data';
   static const String _keyUserRole = 'armada_user_role';
   static const String _keyDriverId = 'armada_driver_id';
+  static const String _keyThemeMode = 'armada_theme_mode';
 
   final FlutterSecureStorage _storage;
 
@@ -50,6 +51,14 @@ class SecureStorageService {
 
   Future<String?> getDriverId() async {
     return await _read(_keyDriverId);
+  }
+
+  Future<String?> getThemeMode() async {
+    return await _read(_keyThemeMode);
+  }
+
+  Future<void> saveThemeMode(String mode) async {
+    await _write(_keyThemeMode, mode);
   }
 
   Future<UserModel?> getUserData() async {

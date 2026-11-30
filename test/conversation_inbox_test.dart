@@ -24,7 +24,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Pesan & Obrolan E2EE'), findsOneWidget);
+    expect(find.text('Pesan & Obrolan'), findsOneWidget);
     expect(find.text('Driver Utama'), findsOneWidget);
     expect(find.text('2'), findsOneWidget);
   });

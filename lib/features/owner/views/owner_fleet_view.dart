@@ -4,7 +4,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 import 'package:provider/provider.dart';
 import '../../../core/config/theme.dart';
+import '../../../core/services/osrm_routing_service.dart';
 import '../../../core/widgets/armada_osm_map.dart';
+import '../../../core/widgets/armada_sidebar_nav.dart';
 import '../../../data/models/fleet_driver_model.dart';
 import '../../../data/models/route_geometry_model.dart';
 import '../../../data/repositories/armada_api_service.dart';
@@ -43,13 +45,19 @@ class _OwnerFleetViewState extends State<OwnerFleetView> {
     }).toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppTheme.scaffoldBg(context),
       appBar: AppBar(
+        backgroundColor: AppTheme.cardBg(context),
+        elevation: 0,
+        leading: ArmadaSidebarScope.shouldShowMenuButton(context)
+            ? const ArmadaDrawerMenuButton()
+            : null,
         title: Text(
-          'Pelacakan & Radar Armada',
+          'Radar Armada',
           style: GoogleFonts.plusJakartaSans(
             fontWeight: FontWeight.w700,
-            fontSize: 18,
+            fontSize: 17,
+            color: AppTheme.textMain(context),
           ),
         ),
         actions: [
@@ -61,11 +69,6 @@ class _OwnerFleetViewState extends State<OwnerFleetView> {
                 _isMapExpanded = !_isMapExpanded;
               });
             },
-          ),
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded),
-            onPressed: () => fleet.fetchAllData(),
-            tooltip: 'Perbarui Radar',
           ),
         ],
       ),
@@ -134,11 +137,14 @@ class _OwnerFleetViewState extends State<OwnerFleetView> {
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: TextField(
               onChanged: (val) => setState(() => _searchQuery = val),
+              style: GoogleFonts.plusJakartaSans(
+                color: AppTheme.textMain(context),
+                fontSize: 13,
+              ),
               decoration: InputDecoration(
                 hintText: 'Cari nama driver atau kode armada...',
-                prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                fillColor: Colors.white,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                fillColor: AppTheme.cardBg(context),
                 filled: true,
               ),
             ),
@@ -166,24 +172,17 @@ class _OwnerFleetViewState extends State<OwnerFleetView> {
           Expanded(
             child: filteredDrivers.isEmpty
                 ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.location_off_rounded, size: 48, color: Color(0xFF94A3B8)),
-                        const SizedBox(height: 12),
-                        Text(
-                          'Tidak ada data armada yang cocok.',
-                          style: GoogleFonts.plusJakartaSans(
-                            color: const Color(0xFF64748B),
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
+                    child: Text(
+                      'Tidak ada data armada yang cocok.',
+                      style: GoogleFonts.plusJakartaSans(
+                        color: AppTheme.textSub(context),
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   )
                 : ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+                    padding: const EdgeInsets.fromLTRB(20, 6, 20, 108),
                     itemCount: filteredDrivers.length,
                     itemBuilder: (context, idx) {
                       final driver = filteredDrivers[idx];
@@ -533,21 +532,32 @@ class _OwnerFleetViewState extends State<OwnerFleetView> {
         onApply: (SelectRouteDto dto) async {
           await api.selectDeliveryRoute(deliveryId, dto);
           final routeGeo = await api.getCurrentDeliveryRoute(deliveryId);
+
+          List<LatLng>? roadPoints;
+          if (routeGeo != null && routeGeo.polylinePoints.length > 4) {
+            roadPoints = routeGeo.polylinePoints;
+          } else {
+            final fallbackWaypoints = matching.isNotEmpty
+                ? matching.first.stops
+                    .where((s) => s.latitude != null && s.longitude != null)
+                    .map((s) => LatLng(s.latitude!, s.longitude!))
+                    .toList()
+                : const <LatLng>[
+                    LatLng(-6.1950, 106.9400),
+                    LatLng(-6.1800, 106.8500),
+                    LatLng(-6.2088, 106.8456),
+                  ];
+            roadPoints = await OsrmRoutingService.fetchRoadRoute(fallbackWaypoints) ??
+                (routeGeo?.polylinePoints.isNotEmpty == true
+                    ? routeGeo!.polylinePoints
+                    : fallbackWaypoints);
+          }
+
           if (mounted) {
             setState(() {
-              if (routeGeo != null && routeGeo.polylinePoints.isNotEmpty) {
+              if (roadPoints != null && roadPoints.length >= 2) {
                 _routePolylines = [
-                  ArmadaOsmMap.buildRoutePolyline(points: routeGeo.polylinePoints),
-                ];
-              } else {
-                _routePolylines = [
-                  ArmadaOsmMap.buildRoutePolyline(
-                    points: const [
-                      LatLng(-6.1950, 106.9400),
-                      LatLng(-6.1800, 106.8500),
-                      LatLng(-6.2088, 106.8456),
-                    ],
-                  ),
+                  ArmadaOsmMap.buildRoutePolyline(points: roadPoints),
                 ];
               }
             });
@@ -573,14 +583,14 @@ class _OwnerFleetViewState extends State<OwnerFleetView> {
         labelStyle: GoogleFonts.plusJakartaSans(
           fontSize: 12,
           fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-          color: isSelected ? Colors.white : AppTheme.textSecondary,
+          color: isSelected ? Colors.white : AppTheme.textSub(context),
         ),
-        backgroundColor: Colors.white,
+        backgroundColor: AppTheme.cardBg(context),
         selectedColor: AppTheme.primaryBlue,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
           side: BorderSide(
-            color: isSelected ? AppTheme.primaryBlue : const Color(0xFFE2E8F0),
+            color: isSelected ? AppTheme.primaryBlue : AppTheme.borderColor(context),
           ),
         ),
         showCheckmark: false,
@@ -593,122 +603,111 @@ class _OwnerFleetViewState extends State<OwnerFleetView> {
     final isAvailable = driver.operationalStatus == 'AVAILABLE';
     final isDelivering = driver.operationalStatus == 'DELIVERING' || driver.operationalStatus == 'DRIVING';
 
-    Color statusColor = const Color(0xFF64748B);
-    if (isAvailable) statusColor = AppTheme.statusSuccess;
+    Color statusColor = AppTheme.textSub(context);
+    if (isAvailable) statusColor = AppTheme.accentTeal;
     if (isDelivering) statusColor = AppTheme.primaryBlue;
 
     final LatLng driverPos = driver.location != null
         ? LatLng(driver.location!.latitude, driver.location!.longitude)
         : _centralHubLocation;
 
+    final initial = driver.driverName.trim().isNotEmpty
+        ? driver.driverName.trim()[0].toUpperCase()
+        : 'D';
+
     return InkWell(
       onTap: () {
         _mapStateKey.currentState?.moveTo(driverPos, 15.0);
         _showDriverDetailSheet(driver, driverPos);
       },
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Row(
               children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppTheme.softTint(context, statusColor),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    initial,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                      color: statusColor,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 14),
                 Expanded(
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: statusColor.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Icon(Icons.drive_eta_rounded, color: statusColor, size: 20),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
                               driver.driverName,
                               style: GoogleFonts.plusJakartaSans(
                                 fontWeight: FontWeight.w700,
                                 fontSize: 15,
-                                color: AppTheme.textPrimary,
+                                color: AppTheme.textMain(context),
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
-                            Text(
-                              driver.employeeCode,
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: AppTheme.softTint(context, statusColor),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              driver.operationalStatus,
                               style: GoogleFonts.plusJakartaSans(
-                                fontSize: 12,
-                                color: AppTheme.textSecondary,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: statusColor,
                               ),
                             ),
-                          ],
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        '${driver.employeeCode} • ${driver.plateNumber ?? "Belum Diatur"}',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 12,
+                          color: AppTheme.textSub(context),
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        driver.location != null
+                            ? 'GPS: ${driver.location!.latitude.toStringAsFixed(4)}, ${driver.location!.longitude.toStringAsFixed(4)}'
+                            : 'Lokasi: Hub Cakung',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 11.5,
+                          color: AppTheme.primaryBlue,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: statusColor.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    driver.operationalStatus,
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: statusColor,
-                    ),
-                  ),
-                ),
               ],
             ),
-            const SizedBox(height: 12),
-            const Divider(height: 1, color: Color(0xFFF1F5F9)),
-            const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    'Kendaraan: ${driver.plateNumber ?? "Belum Diatur"}',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 12,
-                      color: const Color(0xFF64748B),
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  driver.location != null
-                      ? 'GPS: ${driver.location!.latitude.toStringAsFixed(4)}, ${driver.location!.longitude.toStringAsFixed(4)}'
-                      : 'Lokasi: Hub Cakung',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 11,
-                    color: AppTheme.primaryBlue,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+          ),
+          Divider(height: 1, color: AppTheme.borderColor(context)),
+        ],
       ),
     );
   }

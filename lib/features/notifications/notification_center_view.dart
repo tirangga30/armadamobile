@@ -114,13 +114,16 @@ class _NotificationCenterViewState extends State<NotificationCenterView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppTheme.scaffoldBg(context),
       appBar: AppBar(
+        backgroundColor: AppTheme.cardBg(context),
+        elevation: 0,
         title: Text(
           'Pusat Notifikasi',
           style: GoogleFonts.plusJakartaSans(
             fontWeight: FontWeight.w700,
-            fontSize: 18,
+            fontSize: 17,
+            color: AppTheme.textMain(context),
           ),
         ),
         actions: [
@@ -181,32 +184,27 @@ class _NotificationCenterViewState extends State<NotificationCenterView> {
                         final color = _getColorForType(item.type);
 
                         return Container(
-                          margin: const EdgeInsets.only(bottom: 10),
+                          margin: const EdgeInsets.only(bottom: 8),
                           decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(16),
+                            color: AppTheme.cardBg(context),
+                            borderRadius: BorderRadius.circular(12),
                             border: Border.all(
-                              color: item.isRead ? const Color(0xFFE2E8F0) : color.withValues(alpha: 0.3),
-                              width: item.isRead ? 1 : 1.5,
+                              color: item.isRead
+                                  ? AppTheme.borderColor(context)
+                                  : color.withValues(alpha: 0.4),
+                              width: item.isRead ? 1 : 1.2,
                             ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.02),
-                                blurRadius: 8,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
                           ),
                           child: ListTile(
                             onTap: () => _markRead(item),
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                             leading: Container(
-                              padding: const EdgeInsets.all(10),
+                              padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
                                 color: color.withValues(alpha: 0.12),
                                 shape: BoxShape.circle,
                               ),
-                              child: Icon(icon, color: color, size: 22),
+                              child: Icon(icon, color: color, size: 18),
                             ),
                             title: Row(
                               children: [
@@ -214,9 +212,9 @@ class _NotificationCenterViewState extends State<NotificationCenterView> {
                                   child: Text(
                                     item.title,
                                     style: GoogleFonts.plusJakartaSans(
-                                      fontWeight: item.isRead ? FontWeight.w600 : FontWeight.w800,
-                                      fontSize: 14,
-                                      color: AppTheme.textPrimary,
+                                      fontWeight: item.isRead ? FontWeight.w600 : FontWeight.w700,
+                                      fontSize: 13,
+                                      color: AppTheme.textMain(context),
                                     ),
                                   ),
                                 ),
@@ -240,7 +238,7 @@ class _NotificationCenterViewState extends State<NotificationCenterView> {
                                     item.body,
                                     style: GoogleFonts.plusJakartaSans(
                                       fontSize: 12,
-                                      color: const Color(0xFF475569),
+                                      color: AppTheme.textSub(context),
                                     ),
                                   ),
                                   const SizedBox(height: 6),

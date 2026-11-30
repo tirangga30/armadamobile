@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../../core/config/theme.dart';
+import '../../../core/widgets/armada_sidebar_nav.dart';
 import '../../../data/models/delivery_model.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/driver_tracking_provider.dart';
@@ -22,74 +23,93 @@ class DriverHomeView extends StatelessWidget {
     final tracking = context.watch<DriverTrackingProvider>();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppTheme.scaffoldBg(context),
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        backgroundColor: AppTheme.cardBg(context),
+        elevation: 0,
+        toolbarHeight: 68,
+        leading: ArmadaSidebarScope.shouldShowMenuButton(context)
+            ? const ArmadaDrawerMenuButton()
+            : null,
+        title: Row(
           children: [
-            Text(
-              'ARMADA DRIVER MOBILE',
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-                color: AppTheme.statusSuccess,
-                letterSpacing: 0.5,
+            Container(
+              width: 4,
+              height: 30,
+              decoration: BoxDecoration(
+                color: AppTheme.accentTeal,
+                borderRadius: BorderRadius.circular(4),
               ),
             ),
-            Text(
-              'Driver Operasional Distribusi',
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 12,
-                color: const Color(0xFF64748B),
-                fontWeight: FontWeight.w500,
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'ARMADA DRIVER',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.textMain(context),
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                  Text(
+                    'Halo, ${driver?.displayName ?? 'Driver Operasional'}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 12,
+                      color: AppTheme.textSub(context),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.chat_bubble_outline_rounded),
+          _buildHeaderAction(
+            context: context,
+            icon: Icons.chat_bubble_outline_rounded,
             tooltip: 'Pesan & Obrolan E2EE',
-            onPressed: () {
+            onTap: () {
               Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const ConversationInboxView()),
               );
             },
           ),
-          IconButton(
-            icon: const Icon(Icons.notifications_outlined),
+          const SizedBox(width: 8),
+          _buildHeaderAction(
+            context: context,
+            icon: Icons.notifications_outlined,
             tooltip: 'Pusat Notifikasi',
-            onPressed: () {
+            onTap: () {
               Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const NotificationCenterView()),
               );
             },
           ),
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded),
-            onPressed: () => tracking.loadDriverDeliveries(driverId: driver?.effectiveDriverId),
-            tooltip: 'Segarkan Tugas',
-          ),
+          const SizedBox(width: 16),
         ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(height: 1, color: AppTheme.borderColor(context)),
+        ),
       ),
       body: RefreshIndicator(
         onRefresh: () => tracking.loadDriverDeliveries(driverId: driver?.effectiveDriverId),
         child: ListView(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 108),
           children: [
-            // Driver Profile Card
+            // Driver Profile Card (Solid Teal, Clean & Crisp, No Gradient)
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                gradient: AppTheme.driverCardGradient,
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.12),
-                    blurRadius: 15,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
+                color: AppTheme.accentTeal,
+                borderRadius: BorderRadius.circular(16),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -164,26 +184,20 @@ class DriverHomeView extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                color: AppTheme.cardBg(context),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppTheme.borderColor(context)),
               ),
               child: Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(10),
+                    width: 8,
+                    height: 8,
                     decoration: BoxDecoration(
                       color: tracking.isTracking
-                          ? AppTheme.statusSuccess.withValues(alpha: 0.12)
-                          : const Color(0xFFF1F5F9),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.my_location_rounded,
-                      color: tracking.isTracking
                           ? AppTheme.statusSuccess
-                          : const Color(0xFF64748B),
-                      size: 20,
+                          : const Color(0xFFF59E0B),
+                      shape: BoxShape.circle,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -196,16 +210,16 @@ class DriverHomeView extends StatelessWidget {
                           style: GoogleFonts.plusJakartaSans(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: AppTheme.textPrimary,
+                            color: AppTheme.textMain(context),
                           ),
                         ),
                         Text(
                           tracking.lastSyncTime != null
-                              ? 'Sinkron terakhir: ${tracking.lastSyncTime!.hour.toString().padLeft(2, '0')}:${tracking.lastSyncTime!.minute.toString().padLeft(2, '0')}:${tracking.lastSyncTime!.second.toString().padLeft(2, '0')} (Ping #${tracking.syncCount})'
-                              : 'Menunggu pengiriman lokasi pertama...',
+                              ? 'Sinkron: ${tracking.lastSyncTime!.hour.toString().padLeft(2, '0')}:${tracking.lastSyncTime!.minute.toString().padLeft(2, '0')}:${tracking.lastSyncTime!.second.toString().padLeft(2, '0')} (Ping #${tracking.syncCount})'
+                              : 'Menunggu koordinat GPS...',
                           style: GoogleFonts.plusJakartaSans(
                             fontSize: 11,
-                            color: AppTheme.textSecondary,
+                            color: AppTheme.textSub(context),
                           ),
                         ),
                       ],
@@ -240,11 +254,12 @@ class DriverHomeView extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Tugas Pengiriman Hari Ini',
+                  'TUGAS PENGIRIMAN HARI INI',
                   style: GoogleFonts.plusJakartaSans(
-                    fontSize: 16,
+                    fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: AppTheme.textPrimary,
+                    color: AppTheme.textSub(context),
+                    letterSpacing: 0.8,
                   ),
                 ),
                 Text(
@@ -252,7 +267,7 @@ class DriverHomeView extends StatelessWidget {
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: AppTheme.textSecondary,
+                    color: AppTheme.accentTeal,
                   ),
                 ),
               ],
@@ -261,24 +276,17 @@ class DriverHomeView extends StatelessWidget {
 
             // Deliveries List
             if (tracking.assignedDeliveries.isEmpty)
-              Container(
-                padding: const EdgeInsets.all(28),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 32),
                 child: Center(
                   child: Column(
                     children: [
-                      const Icon(Icons.check_circle_outline, size: 44, color: AppTheme.statusSuccess),
-                      const SizedBox(height: 12),
                       Text(
-                        'Tidak ada tugas pending!',
+                        'Tidak ada tugas pending',
                         style: GoogleFonts.plusJakartaSans(
                           fontWeight: FontWeight.w700,
                           fontSize: 15,
-                          color: AppTheme.textPrimary,
+                          color: AppTheme.textMain(context),
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -286,7 +294,7 @@ class DriverHomeView extends StatelessWidget {
                         'Semua pesanan distribusi telah selesai.',
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 12,
-                          color: AppTheme.textSecondary,
+                          color: AppTheme.textSub(context),
                         ),
                       ),
                     ],
@@ -306,69 +314,73 @@ class DriverHomeView extends StatelessWidget {
   Widget _buildTaskCard(BuildContext context, DeliveryModel item, DriverTrackingProvider tracking) {
     Color statusColor = AppTheme.primaryBlue;
     if (item.status == 'DELIVERED' || item.status == 'COMPLETED') {
-      statusColor = AppTheme.statusSuccess;
+      statusColor = AppTheme.accentTeal;
     } else if (item.status == 'ASSIGNED') {
-      statusColor = AppTheme.statusWarning;
+      statusColor = AppTheme.accentAmber;
     }
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                item.orderNumber,
-                style: GoogleFonts.plusJakartaSans(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 16,
-                  color: AppTheme.textPrimary,
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 4,
+                        height: 18,
+                        decoration: BoxDecoration(
+                          color: statusColor,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        item.orderNumber,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
+                          color: AppTheme.textMain(context),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: AppTheme.softTint(context, statusColor),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      item.status,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: statusColor,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(20),
-                ),
+              const SizedBox(height: 4),
+              Padding(
+                padding: const EdgeInsets.only(left: 14),
                 child: Text(
-                  item.status,
+                  item.clientName,
                   style: GoogleFonts.plusJakartaSans(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: statusColor,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textSub(context),
                   ),
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            item.clientName,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: const Color(0xFF334155),
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          const SizedBox(height: 12),
+              const SizedBox(height: 14),
 
           // Multi-Stop Granular Section or Fallback Single Destination
           if (item.stops.isNotEmpty) ...[
@@ -380,7 +392,7 @@ class DriverHomeView extends StatelessWidget {
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: AppTheme.textPrimary,
+                    color: AppTheme.textMain(context),
                   ),
                 ),
                 Text(
@@ -400,12 +412,13 @@ class DriverHomeView extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(12),
+                color: AppTheme.isDark(context) ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: AppTheme.borderColor(context)),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.location_on, size: 20, color: AppTheme.statusDanger),
+                  const Icon(Icons.location_on, size: 18, color: AppTheme.statusDanger),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Column(
@@ -415,7 +428,7 @@ class DriverHomeView extends StatelessWidget {
                           'Tujuan Pengantaran:',
                           style: GoogleFonts.plusJakartaSans(
                             fontSize: 11,
-                            color: const Color(0xFF64748B),
+                            color: AppTheme.textSub(context),
                           ),
                         ),
                         Text(
@@ -423,7 +436,7 @@ class DriverHomeView extends StatelessWidget {
                           style: GoogleFonts.plusJakartaSans(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: AppTheme.textPrimary,
+                            color: AppTheme.textMain(context),
                           ),
                         ),
                       ],
@@ -438,8 +451,11 @@ class DriverHomeView extends StatelessWidget {
 
           // Action State Machine Button
           _buildActionButton(context, item, tracking),
-        ],
-      ),
+            ],
+          ),
+        ),
+        Divider(height: 1, color: AppTheme.borderColor(context)),
+      ],
     );
   }
 
@@ -471,22 +487,18 @@ class DriverHomeView extends StatelessWidget {
 
     final isDeliveryActive = delivery.status == 'EN_ROUTE' || delivery.status == 'ACCEPTED';
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
           Row(
             children: [
               Container(
-                width: 24,
-                height: 24,
+                width: 22,
+                height: 22,
                 decoration: BoxDecoration(
                   color: stopStatusColor,
                   shape: BoxShape.circle,
@@ -496,7 +508,7 @@ class DriverHomeView extends StatelessWidget {
                     '${stop.sequence}',
                     style: GoogleFonts.plusJakartaSans(
                       color: Colors.white,
-                      fontSize: 12,
+                      fontSize: 11,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -512,7 +524,7 @@ class DriverHomeView extends StatelessWidget {
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: AppTheme.textPrimary,
+                        color: AppTheme.textMain(context),
                       ),
                     ),
                     if (stop.address.isNotEmpty)
@@ -520,7 +532,7 @@ class DriverHomeView extends StatelessWidget {
                         stop.address,
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 11,
-                          color: const Color(0xFF64748B),
+                          color: AppTheme.textSub(context),
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -567,8 +579,11 @@ class DriverHomeView extends StatelessWidget {
             const SizedBox(height: 10),
             _buildStopActionButton(context, delivery, stop, tracking),
           ],
-        ],
-      ),
+            ],
+          ),
+        ),
+        Divider(height: 1, color: AppTheme.borderColor(context)),
+      ],
     );
   }
 
@@ -835,5 +850,37 @@ class DriverHomeView extends StatelessWidget {
     }
 
     return const SizedBox.shrink();
+  }
+
+  Widget _buildHeaderAction({
+    required BuildContext context,
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onTap,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: AppTheme.scaffoldBg(context),
+        borderRadius: BorderRadius.circular(11),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(11),
+          child: Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(11),
+              border: Border.all(color: AppTheme.borderColor(context)),
+            ),
+            child: Icon(
+              icon,
+              size: 19,
+              color: AppTheme.textMain(context),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

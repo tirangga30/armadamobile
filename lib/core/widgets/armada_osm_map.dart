@@ -155,16 +155,9 @@ class ArmadaOsmMapState extends State<ArmadaOsmMap> {
       height: widget.height,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: const Color(0xFFE2E8F0),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFCBD5E1)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: AppTheme.isDark(context) ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppTheme.borderColor(context)),
       ),
       child: Stack(
         children: [
@@ -293,20 +286,23 @@ class ArmadaOsmMapState extends State<ArmadaOsmMap> {
     required IconData icon,
     required String tooltip,
     required VoidCallback onTap,
-    Color iconColor = const Color(0xFF334155),
+    Color? iconColor,
   }) {
     return Material(
-      color: Colors.white,
-      elevation: 3,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      color: AppTheme.cardBg(context),
+      elevation: 2,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+        side: BorderSide(color: AppTheme.borderColor(context)),
+      ),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
         child: Container(
-          width: 36,
-          height: 36,
+          width: 34,
+          height: 34,
           alignment: Alignment.center,
-          child: Icon(icon, size: 20, color: iconColor),
+          child: Icon(icon, size: 18, color: iconColor ?? AppTheme.textMain(context)),
         ),
       ),
     );
